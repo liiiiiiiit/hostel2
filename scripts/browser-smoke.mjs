@@ -5,6 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { createClient } from '@libsql/client';
 const directory = await mkdtemp(path.join(tmpdir(), 'yh-browser-'));
 const socket = createServer(); await new Promise(resolve => socket.listen(0,'127.0.0.1',resolve));
 const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
@@ -226,7 +227,18 @@ try {
   const externalResponse=page.waitForResponse(response=>response.url().endsWith('/api/app')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action==='recordExternalBooking');await manual.getByRole('button',{name:'Save',exact:true}).click();const externalBooking=(await(await externalResponse).json()).booking;assert.equal(externalBooking.status,'confirmed');assert.equal(externalBooking.source,'telephone');
   const receptionBooking=reception.locator('details').filter({has:page.locator('summary').filter({hasText:'Telephone Guest'})}).first();await receptionBooking.locator('summary').first().click();const flow=receptionBooking.getByTestId('booking-workflow');await flow.getByLabel('F1',{exact:true}).check();await flow.getByLabel('Reason / note',{exact:true}).fill('Guest at reception');
   const action=async(name,actionName)=>{const reply=page.waitForResponse(response=>response.url().endsWith('/api/app')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action===actionName);await flow.getByRole('button',{name,exact:true}).click();assert.equal((await(await reply).json()).success,true);};
-  await action('Assign beds / rooms','assignUnits');await action('Record check-in','recordStayEvent');await action('Record check-out','recordStayEvent');
+  await action('Assign beds / rooms','assignUnits');await action('Record check-in','recordStayEvent');
+  // Synthetic historical date setup, against only this script's disposable DB.
+  // Actual assignment, check-in, maintenance attempt, and checkout use the UI.
+  const fixtureDb=createClient({url:`file:${directory}/test.db`});
+  const historicalDate=offset=>new Date(Date.parse(today+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
+  try { await fixtureDb.execute({sql:'UPDATE bookings SET check_in=?,check_out=? WHERE id=?',args:[historicalDate(-3),historicalDate(-2),externalBooking.id]}); } finally { fixtureDb.close(); }
+  await page.reload();await workspaceTab(page,'reception');await reception.getByLabel('Reception & calendar',{exact:true}).selectOption(managedHostel.id);await reception.getByLabel('Room type',{exact:true}).selectOption(managedHostel.roomTypes.find(room=>room.type==='dorm_female').id);
+  await reception.getByRole('row').filter({hasText:today}).getByText('Telephone Guest [F1]',{exact:true}).waitFor();
+  const maintenance=reception.locator('details').filter({has:page.getByText('Maintenance block',{exact:true})}).first();await maintenance.locator('summary').click();await maintenance.getByLabel('F1',{exact:true}).check();await maintenance.getByLabel('Reason / note',{exact:true}).fill('Synthetic maintenance');
+  const refusal=page.waitForResponse(response=>response.url().endsWith('/api/app')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action==='blockUnits');await maintenance.getByRole('button',{name:'Maintenance block',exact:true}).click();assert.equal((await(await refusal).json()).success,false);
+  await receptionBooking.locator('summary').first().click();await flow.getByLabel('Reason / note',{exact:true}).fill('Actual departure');await action('Record check-out','recordStayEvent');
+  console.log('PASS overdue physical occupancy stays visible and prevents maintenance until checkout');
   assert.equal((await(await context.request.get(origin+'/api/app')).json()).state.bookings.find(b=>b.id===externalBooking.id).status,'completed');
   console.log('PASS reception records a telephone booking, assigns a physical bed, and records actual check-in/check-out');
   await workspaceTab(page,'finance');const finance=page.getByTestId('finance-panel');await finance.getByLabel('Guest name',{exact:true}).selectOption(externalBooking.id);await finance.getByLabel('Amount · AMD',{exact:true}).fill('1000');await finance.getByLabel('Reason / note',{exact:true}).fill('Cash recorded at reception');await finance.getByRole('button',{name:'Save',exact:true}).click();await finance.getByText('Saved.',{exact:true}).waitFor();

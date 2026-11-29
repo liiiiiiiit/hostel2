@@ -7,6 +7,7 @@ import {
   calculateNights,
   areDatesOverlapping,
   peakBookedQuantity,
+  inventoryBookings,
 } from "../src/utils/pricing.js";
 import { requiredUnits, occupancyIsValid } from "../src/utils/occupancy.js";
 import { yerevanToday, addCalendarDays } from "../src/utils/dates.js";
@@ -151,6 +152,7 @@ function unitsAvailable(
   state: AppStoreState,
   b: Booking,
   ids: string[],
+  today: string,
   from = b.checkIn,
   to = b.checkOut,
   occupyingNow = !!b.checkedInAt && !b.checkedOutAt,
@@ -166,7 +168,7 @@ function unitsAvailable(
   )
     throw new Error("تعداد یا شناسه واحدهای واقعی معتبر نیست.");
   if (
-    state.bookings.some(
+    inventoryBookings(state.bookings, today).some(
       (other) =>
         other.id !== b.id &&
         other.hostelId === b.hostelId &&
@@ -253,7 +255,7 @@ export async function operate(
       checkIn: input.from,
       checkOut: input.to,
     } as Booking;
-    unitsAvailable(state, mock, input.unitIds);
+    unitsAvailable(state, mock, input.unitIds, today);
     if (
       store.remainingCapacity(
         input.hostelId,
@@ -282,7 +284,7 @@ export async function operate(
     if (!manages(state, b.hostelId)) return deny();
     if (b.status !== "confirmed") throw new Error("رزرو باید تأیید شده باشد.");
     if (action === "assignUnits") {
-      unitsAvailable(state, b, args[1] as string[]);
+      unitsAvailable(state, b, args[1] as string[], today);
       b.assignedUnitIds = args[1] as string[];
       record(state, b, "assigned", "Physical units assigned",clock);
       return { success: true };
@@ -295,7 +297,7 @@ export async function operate(
         b.checkedInAt
       )
         throw new Error("تاریخ یا وضعیت ورود معتبر نیست.");
-      unitsAvailable(state, b, b.assignedUnitIds ?? [], b.checkIn, b.checkOut, true);
+      unitsAvailable(state, b, b.assignedUnitIds ?? [], today, b.checkIn, b.checkOut, true);
       b.checkedInAt = clock.toISOString();
     } else if (event === "check_out") {
       if (!b.checkedInAt || b.checkedOutAt)
@@ -477,6 +479,7 @@ export async function operate(
         state,
         b,
         b.assignedUnitIds,
+        today,
         proposal.checkIn,
         proposal.checkOut,
       );

@@ -26,7 +26,8 @@
       "codex/12-production-readiness": false,
       "codex/qa-task-01-baseline-20261129": false,
       "codex/qa-task-14-database-persistence-20261129": false,
-      "codex/qa-task-15-security-review-20261129": false
+      "codex/qa-task-15-security-review-20261129": false,
+      "codex/qa-task-16-hostel-booking-20261129": false
     }
   },
   "rewrites": [

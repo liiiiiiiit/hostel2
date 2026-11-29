@@ -4,6 +4,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { workflowText, workflowValue } from "../i18n/workflows";
 import { appStore } from "../services/store";
 import { addCalendarDays, yerevanToday } from "../utils/dates";
+import { inventoryBookings } from "../utils/pricing";
 import { BookingWorkflow } from "./BookingWorkflow";
 export function ReceptionPanel({ hostelId }: { hostelId?: string }) {
   const { currentLang, getLocalized } = useLanguage(),
@@ -46,6 +47,7 @@ export function ReceptionPanel({ hostelId }: { hostelId?: string }) {
   const room = h?.roomTypes.find((r) => r.id === roomId) ?? h?.roomTypes[0];
   const bookings = state.bookings.filter((b) => b.hostelId === h?.id);
   const today = yerevanToday();
+  const inventory = inventoryBookings(bookings, today);
   const run = async (action: string, args: unknown[]) => {
     if (busy) return;
     setBusy(true);
@@ -172,7 +174,7 @@ export function ReceptionPanel({ hostelId }: { hostelId?: string }) {
                   d.roomTypeId === room.id &&
                   d.date === day,
               );
-              const reserved = bookings.filter(
+              const reserved = inventory.filter(
                 (b) =>
                   b.roomTypeId === room.id &&
                   b.status === "confirmed" &&
@@ -355,7 +357,9 @@ export function ReceptionPanel({ hostelId }: { hostelId?: string }) {
       </details>
       {bookings
         .filter(
-          (b) => b.checkIn <= addCalendarDays(date, 14) && b.checkOut >= date,
+          (b) => b.checkIn <= addCalendarDays(date || today, 14) &&
+            (b.checkOut >= (date || today) ||
+              (b.status === "confirmed" && b.checkedInAt && !b.checkedOutAt && (date || today) <= today)),
         )
         .map((b) => (
           <details className="surface p-5" key={b.id}>

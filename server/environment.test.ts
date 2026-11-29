@@ -19,9 +19,10 @@ test('QA branches are local/CI-only and the baseline branch disables hosted depl
  const branch='codex/qa-task-01-baseline-20261129';
  const publishedBranch='codex/qa-task-14-database-persistence-20261129';
  const securityBranch='codex/qa-task-15-security-review-20261129';
+ const hostelBranch='codex/qa-task-16-hostel-booking-20261129';
  const deployments=JSON.parse(await readFile('vercel.json','utf8')).git.deploymentEnabled;
- for(const name of [branch,publishedBranch,securityBranch])assert.equal(deployments[name],false);
- for(const VERCEL_GIT_COMMIT_REF of [branch,publishedBranch,securityBranch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
+ for(const name of [branch,publishedBranch,securityBranch,hostelBranch])assert.equal(deployments[name],false);
+ for(const VERCEL_GIT_COMMIT_REF of [branch,publishedBranch,securityBranch,hostelBranch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
  assert.equal(assertRuntimeEnvironment({APP_ENV:'testing',VERCEL_GIT_COMMIT_REF:branch}),'testing');
 });
 test('staging rejects production/remote paths, shared credentials, unsafe cookies, origin/port mistakes and demo identities',()=>{
