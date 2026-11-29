@@ -36,6 +36,11 @@ export function publicState(
       if (!manages(hostel.id) && copy.locationVerification) {
         delete copy.locationVerification.checkedBy;
       }
+      // Public verification displays its status, date and explanation; the
+      // identity of the staff member who performed the check is internal.
+      if (!manages(hostel.id) && copy.verification) {
+        delete copy.verification.checkedBy;
+      }
       if (
         !manages(hostel.id) &&
         !bookings.some(

@@ -107,9 +107,9 @@ export function createApi(database: Database) {
   assertRuntimeEnvironment();
   for(const action of Object.keys(schemas))if(!actionPolicies[action])throw Error('Missing authorization policy: '+action);
   const app = express();
-  app.get('/api/environment',(_req,res)=>res.set('Cache-Control','no-store').json({environment:applicationEnvironment(),demoTools:applicationEnvironment()==='staging'&&process.env.DEMO_TOOLS_ENABLED==='true'}));
   app.disable('x-powered-by');
   app.use((req,res,next)=>{releaseHeaders(req,res);next();});
+  app.get('/api/environment',(_req,res)=>res.set('Cache-Control','no-store').json({environment:applicationEnvironment(),demoTools:applicationEnvironment()==='staging'&&process.env.DEMO_TOOLS_ENABLED==='true'}));
   app.get('/api/health',async(_req,res)=>{try{await database.sqlTransaction(tx=>tx.execute('SELECT 1'),'read');res.set('Cache-Control','no-store').json({status:'ok'});}catch{res.set('Cache-Control','no-store').status(503).json({status:'unavailable'});}});
   if (process.env.VERCEL) app.set('trust proxy', 1);
   else if (process.env.TRUST_PROXY === 'loopback') app.set('trust proxy', 'loopback');
