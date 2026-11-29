@@ -15,6 +15,12 @@ test('environment identity is explicit and legacy production settings remain com
  assert.equal(applicationEnvironment({NODE_ENV:'production'}),'production');assert.equal(applicationEnvironment({NODE_ENV:'test'}),'testing');assert.throws(()=>applicationEnvironment({APP_ENV:'stage'}));assert.equal(assertRuntimeEnvironment(staging()),'staging');assert.throws(()=>assertRuntimeEnvironment({APP_ENV:'production',VERCEL:'1',VERCEL_GIT_COMMIT_REF:'codex/01-staging-environment'}),/VPS-only/);
  assert.deepEqual(sessionCookiePolicy({APP_ENV:'staging',NODE_ENV:'production'}),{name:'__Host-yh_staging_session',secure:true});assert.notEqual(sessionCookiePolicy({APP_ENV:'staging'}).name,sessionCookiePolicy({APP_ENV:'production',NODE_ENV:'production'}).name);assert.throws(()=>sessionCookiePolicy({APP_ENV:'staging',HTTP_TEST_MODE:'true'}));
 });
+test('QA branches are local/CI-only and the baseline branch disables hosted deployment',async()=>{
+ const branch='codex/qa-task-01-baseline-20261129';
+ assert.equal(JSON.parse(await readFile('vercel.json','utf8')).git.deploymentEnabled[branch],false);
+ for(const VERCEL_GIT_COMMIT_REF of [branch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
+ assert.equal(assertRuntimeEnvironment({APP_ENV:'testing',VERCEL_GIT_COMMIT_REF:branch}),'testing');
+});
 test('staging rejects production/remote paths, shared credentials, unsafe cookies, origin/port mistakes and demo identities',()=>{
  const changes=[{DATABASE_URL:'file:/var/lib/hostel2/hostel.db'},{DATABASE_URL:'libsql://production.test'},{DATABASE_URL:'file:/opt/hostel2-staging/data/../staging.db'},{MEDIA_DIRECTORY:'/opt/hostel2/app/data/uploads'},{BACKUP_DIRECTORY:'/var/lib/hostel2'},{MEDIA_STORAGE:'blob'},{APP_URL:'https://yerevanhub.ir'},{PORT:'3001'},{HOST:'0.0.0.0'},{DEMO_MODE:'true'},{NODE_ENV:'development'},{NOTIFICATION_DELIVERY:'live'},{ADMIN_EMAIL:'admin@yerevanhub.ir'},{ADMIN_PASSWORD:'CHANGE_ME'},{BACKUP_ENCRYPTION_KEY:''},{HTTP_TEST_MODE:'true'},{VERCEL:'1'}];
  for(const change of changes)assert.throws(()=>assertRuntimeEnvironment({...staging(),...change}),JSON.stringify(change));
