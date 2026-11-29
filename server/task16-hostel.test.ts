@@ -145,6 +145,13 @@ test('QA16: three properties, two managers, pending competition, coupon, recepti
   assert.equal(report.reservationValue, 5000); assert.equal(report.propertyPayment, 4000);
   assert.equal(report.expected, 500); assert.equal(report.received, 200); assert.equal(report.balance, 300);
   assert.equal((await db.client.execute('SELECT COUNT(*) AS n FROM finance_entries')).rows[0].n, 3);
+  const absent = (await managerA.ok('recordExternalBooking', [{ hostelId: h2.id, roomTypeId: h2.roomTypes[0].id,
+    guestName: 'Absent guest', guestContact: 'absent@example.test', contactType: 'email', checkIn: yerevanToday(),
+    checkOut: addCalendarDays(yerevanToday(), 1), guestsCount: 1, quantity: 1, source: 'telephone',
+    reason: 'Conditions accepted', acceptedTerms: true, idempotencyKey: randomUUID() }])).booking;
+  await managerA.ok('recordStayEvent', [absent.id, 'no_show', 'Guest did not arrive']);
+  const absentRow = (await db.client.execute({ sql: 'SELECT status,checked_in_at FROM bookings WHERE id=?', args: [absent.id] })).rows[0];
+  assert.equal(absentRow.status, 'no_show'); assert.equal(absentRow.checked_in_at, null);
   assert.equal((await visitor.get()).bookings.length, 0);
   assert.equal((await traveler.get()).bookings.some((booking: { id: string }) => booking.id === a.id), true);
   await integrity();
