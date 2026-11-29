@@ -4,11 +4,11 @@ These are minimum gates. Detailed owner instructions establish the specific mand
 
 ## Initialization gate
 
-- [ ] Current default branch and exact SHA verified.
-- [ ] Dedicated QA branch created from the verified SHA without overwriting prior work and remote ref verified.
-- [ ] Five coordination documents version-controlled.
-- [ ] Testing capabilities checked and limitations accurately recorded.
-- [ ] No application testing, production/staging changes, merges or deployment.
+- [x] Current default branch and exact SHA verified.
+- [x] Dedicated QA branch created from the verified SHA without overwriting prior work and remote ref verified.
+- [x] Five coordination documents version-controlled.
+- [x] Testing capabilities checked and limitations accurately recorded.
+- [x] No application testing, production/staging changes, merges or deployment initiated.
 
 ## Every task gate
 

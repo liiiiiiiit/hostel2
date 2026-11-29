@@ -8,7 +8,9 @@
 - Base commit message: Document executed release audit, before-after evidence and owner-gated Persian deployment/recovery
 - Integration branch: `qa/comprehensive-platform-audit`
 - Branch search and `git ls-remote --symref` confirmed no existing integration branch before initialization; local branch created from the verified SHA.
-- Repository metadata reports pull and push permission; clone succeeded and checkout was clean. Remote publication is verified separately at handover.
+- Repository metadata reports pull and push permission; clone succeeded and checkout was clean. Remote publication succeeded through the authenticated GitHub connector after terminal HTTPS push lacked credentials.
+- Initialization result commit: `cdbc7ae10a008cf4fc5ed5f60ce3c51007431bc4` (parent is the verified base SHA). The remote QA branch resolved to this commit and all six published file contents matched locally prepared contents. The subsequent documentation-only handover commit records this result; use the branch HEAD for that commit's SHA.
+- Initialization acceptance: PASS (coordination only). Application acceptance remains NOT RUN.
 - Scope: coordination only. TASK 13 not started. No production or staging requests, data changes, migrations, deployments, PRs or default branch changes.
 
 ### Initialization capability checks
@@ -23,6 +25,9 @@
 | Dependency installation and app libSQL binding | NOT RUN | No node_modules at initialization; deferred to TASK 13 or owner-approved task setup. |
 | Local application suites and CI | NOT RUN | Scripts and workflows inspected for availability, not executed. |
 | VPS/staging login, host/device tests, production health | NOT RUN | No verified server access; no connection attempted or live site changed. |
+| Local terminal HTTPS push | BLOCKED | No terminal GitHub username/credential available; no credential retrieval attempted. |
+| GitHub connector commit, branch creation and remote readback | PASS | Remote branch created from the initialization commit; all six files read back with exact matching content. |
+| `git diff --cached --check` and Vercel JSON parse | PASS | No whitespace errors; JSON valid and branch-specific deployment flag is false. These are coordination checks, not product tests. |
 
 ### Files inspected for initialization
 
