@@ -17,8 +17,10 @@ test('environment identity is explicit and legacy production settings remain com
 });
 test('QA branches are local/CI-only and the baseline branch disables hosted deployment',async()=>{
  const branch='codex/qa-task-01-baseline-20261129';
- assert.equal(JSON.parse(await readFile('vercel.json','utf8')).git.deploymentEnabled[branch],false);
- for(const VERCEL_GIT_COMMIT_REF of [branch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
+ const publishedBranch='codex/qa-task-14-database-persistence-20261129';
+ const deployments=JSON.parse(await readFile('vercel.json','utf8')).git.deploymentEnabled;
+ for(const name of [branch,publishedBranch])assert.equal(deployments[name],false);
+ for(const VERCEL_GIT_COMMIT_REF of [branch,publishedBranch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
  assert.equal(assertRuntimeEnvironment({APP_ENV:'testing',VERCEL_GIT_COMMIT_REF:branch}),'testing');
 });
 test('staging rejects production/remote paths, shared credentials, unsafe cookies, origin/port mistakes and demo identities',()=>{
