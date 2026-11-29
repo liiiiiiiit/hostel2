@@ -20,7 +20,7 @@ import {mountDemoRoutes} from './demo/routes.js';
 import {assertRuntimeEnvironment,applicationEnvironment} from './environment.js';
 import { mountServiceRoutes } from './service-routes.js';
 import { ServiceError, serviceActionSchemas, serviceAction } from './services.js';
-import { rentalScheduleIsValid } from '../src/utils/rental-inquiries.js';
+import { rentalContactIsValid, rentalScheduleIsValid } from '../src/utils/rental-inquiries.js';
 import {sessionCookiePolicy} from './session-config.js';
 import {scheduledWork} from './jobs.js';
 import {accountSchemas,accountAction} from './accounts.js';
@@ -84,7 +84,7 @@ export const schemas = {
   updateBookingStatus: z.tuple([text, status, optionalText]),
   cancelBookingByGuest: z.tuple([text, z.string().trim().min(1).max(1000)]), reportEntranceIssue: z.tuple([text, z.string().max(2000)]),
   submitReview: z.tuple([text, z.number().int().min(1).max(5), z.string().trim().min(1).max(3000), scores.optional()]),
-  createRentalInquiry: z.tuple([z.object({ shareWithOwner:z.boolean().optional(), propertyId: text, guestName: text, contact: text, requestType: z.enum(['rent','visit']), desiredStartDate: date.optional(), desiredDurationText: optionalText, proposedVisitDate: optionalText, residentsCount: positive, notes: optionalText }).refine(rentalScheduleIsValid, 'Invalid rental schedule')]),
+  createRentalInquiry: z.tuple([z.object({ requestId:z.uuid().optional(),shareWithOwner:z.boolean().optional(), propertyId: text, guestName: text, contact: text.refine(rentalContactIsValid,'Invalid contact'), requestType: z.enum(['rent','visit']), desiredStartDate: date.optional(), desiredDurationText: optionalText, proposedVisitDate: optionalText, residentsCount: positive, notes: optionalText })]),
   setCapacity: z.tuple([text, text, date, z.number().int().min(0).max(100)]),
   setVerification: z.tuple([z.enum(['hostel','rental']), text, z.boolean(), z.string().max(1000)]),
   checkCoupon: z.tuple([text, z.number().min(0)]),
@@ -228,7 +228,25 @@ export function createApi(database: Database) {
           const input=args[0] as {hostelId:string;idempotencyKey:string};
           if(!(await tx.execute({sql:'SELECT id FROM bookings WHERE idempotency_key=?',args:[input.idempotencyKey]})).rows.length)await assertModerationVisible(tx,'hostel',input.hostelId);
         }
-        if(envelope.action==='createRentalInquiry'){const propertyId=String((args[0] as {propertyId:string}).propertyId);await assertModerationVisible(tx,'rental',propertyId);await assertRentalAccepting(tx,propertyId);}
+        let rentalRetry: {keyHash:string;fingerprint:string}|undefined;
+        if(envelope.action==='createRentalInquiry'){
+          const input=args[0] as z.infer<typeof schemas.createRentalInquiry>[0];
+          if(input.requestId){
+            rentalRetry={keyHash:digest(input.requestId),fingerprint:digest(JSON.stringify([input.requestId,actor?.id??null,input.propertyId,input.guestName,input.contact,input.requestType,input.desiredStartDate??null,input.desiredDurationText??null,input.proposedVisitDate??null,input.residentsCount,input.notes??null,!!input.shareWithOwner]))};
+            const retry=(await tx.execute({sql:'SELECT r.request_fingerprint,i.id,i.private_token,EXISTS(SELECT 1 FROM rental_owner_inquiry_access a WHERE a.inquiry_id=i.id) AS shared FROM rental_owner_inquiry_requests r JOIN rental_inquiries i ON i.id=r.inquiry_id WHERE r.key_hash=?',args:[rentalRetry.keyHash]})).rows[0];
+            if(retry){
+              if(retry.request_fingerprint!==rentalRetry.fingerprint)throw new Error('اطلاعات واردشده معتبر نیست.');
+              const token=String(retry.private_token), receiptState=await visibleState(tx,actor,database.demo,'',token);
+              const receipt=receiptState.rentalInquiries.find(i=>i.id===retry.id);
+              if(!receipt)throw new Error('اطلاعات واردشده معتبر نیست.');
+              const {adminNotes:_notes,...inquiry}=receipt;
+              const responseState=await administrationClientState(tx,actor,database.demo,'',token,String(req.headers['x-admin-workspace']??''));
+              return {success:true,inquiry:{...inquiry,shareWithOwner:!!retry.shared},dispatch:false,state:responseState};
+            }
+          }
+          if(!rentalScheduleIsValid(input))throw new Error('تاریخ یا مدت درخواست اجاره و بازدید معتبر نیست.');
+          await assertModerationVisible(tx,'rental',input.propertyId);await assertRentalAccepting(tx,input.propertyId);
+        }
         let actionResult: ActionResult = { success: true };
         if(envelope.action==='setAccountAccess'){
           await setAccountAccess(tx,actor,args[0] as z.infer<typeof accessInput>);
@@ -337,7 +355,11 @@ export function createApi(database: Database) {
         const bookingToken = actionResult.booking?.privateToken ?? String(req.headers['x-booking-token'] ?? '');
         const inquiryToken = actionResult.inquiry?.privateToken ?? String(req.headers['x-inquiry-token'] ?? '');
         await database.flush(state,tx);
-        if(envelope.action==='createRentalInquiry'&&actionResult.success&&actionResult.inquiry){actionResult.inquiry.shareWithOwner=await grantRentalInquiryAccess(tx,actionResult.inquiry.id,!!(args[0] as {shareWithOwner?:boolean}).shareWithOwner);await database.flush(state,tx);}
+        if(envelope.action==='createRentalInquiry'&&actionResult.success&&actionResult.inquiry){
+          actionResult.inquiry.shareWithOwner=await grantRentalInquiryAccess(tx,actionResult.inquiry.id,!!(args[0] as {shareWithOwner?:boolean}).shareWithOwner);
+          if(rentalRetry)await tx.execute({sql:'INSERT INTO rental_owner_inquiry_requests(key_hash,request_fingerprint,inquiry_id) VALUES(?,?,?)',args:[rentalRetry.keyHash,rentalRetry.fingerprint,actionResult.inquiry.id]});
+          await database.flush(state,tx);
+        }
         if(envelope.action==='createHostelManager'&&actionResult.success){const created=state.users.find(u=>u.email.toLowerCase()===String((args[0] as {email:string}).email).toLowerCase());if(created)await auditAuthorization(tx,actor!.id,created.id,null,{role:created.role,assignedHostelIds:created.assignedHostelIds,isActive:created.isActive},'manager_created');}
         actor=await authorizationUser(tx,actor);
         const responseState = await administrationClientState(tx, actor, database.demo, bookingToken, inquiryToken,String(req.headers['x-admin-workspace']??''));

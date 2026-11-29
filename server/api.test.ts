@@ -530,8 +530,9 @@ test('administrator creates, edits, previews and publishes female beds, private 
   assert.deepEqual(publicRental.publicCoordinates,rental.publicCoordinates);assert.equal(publicRental.addressExactInternal,'');assert.equal(publicRental.landlordInternalNotes,'');
   const inquiry=await visitor.action('createRentalInquiry',[{propertyId:rental.id,guestName:'Rental guest',contact:'guest@example.test',requestType:'visit',proposedVisitDate:addCalendarDays(yerevanToday(),2)+'T15:00',residentsCount:2}]);
   assert.equal(inquiry.data.success,true);
-  await admin.action('updateRentalInquiryStatus',[inquiry.data.inquiry.id,'agreed','PRIVATE-ADMIN-NOTE']);
+  for(const status of ['coordinating','proposed_terms','agreed'])assert.equal((await admin.action('updateRentalInquiryStatus',[inquiry.data.inquiry.id,status,'PRIVATE-ADMIN-NOTE'])).data.success,true);
   const tracked=await visitor.get('',inquiry.data.inquiry.privateToken);
+  assert.equal(tracked.state.rentalInquiries[0].status,'agreed');
   assert.ok(!JSON.stringify(tracked.state).includes('PRIVATE-ADMIN-NOTE'));
   await database.transaction(async state=>{assert.equal(state.bookings.filter(item=>item.hostelId===rental.id).length,0);});
   assert.equal((await admin.action('setRentalStatus',[rental.id,'archived'])).data.success,true);

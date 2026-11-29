@@ -1,4 +1,11 @@
 import { yerevanToday } from './dates.js';
+import { isTourPhone } from './tour-contact.js';
+import { z } from 'zod';
+
+export function rentalContactIsValid(value: string): boolean {
+  const contact = value.trim();
+  return contact.length <= 254 && (z.email().safeParse(contact).success || isTourPhone(contact));
+}
 
 interface RentalSchedule {
   requestType: 'rent' | 'visit';

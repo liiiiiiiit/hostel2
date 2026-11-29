@@ -216,6 +216,18 @@ try {
       }
     }
   }
+  await mapPage.goto(origin+'/en/rentals/browser-apartment');
+  await mapPage.getByRole('button',{name:'Rental',exact:true}).click();await mapPage.locator('#rental-start-date').fill(checkIn);await mapPage.locator('#rental-duration').fill('1 month');
+  await mapPage.locator('#rental-name').fill('Synthetic Rental Guest');await mapPage.locator('#rental-contact').fill('not a contact');
+  await mapPage.getByRole('button',{name:'Send inquiry',exact:true}).click();await mapPage.getByText('Enter a valid phone number or email.',{exact:true}).waitFor();
+  await mapPage.locator('#rental-contact').fill('rental@example.test');
+  let inquirySubmissions=0;mapPage.on('request',request=>{if(request.url().endsWith('/api/app')&&request.method()==='POST'&&request.postDataJSON()?.action==='createRentalInquiry')inquirySubmissions++;});
+  const inquiryResponse=mapPage.waitForResponse(response=>response.url().endsWith('/api/app')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action==='createRentalInquiry');
+  const rentalForm=mapPage.locator('form').filter({has:mapPage.locator('#rental-name')});
+  await rentalForm.evaluate(form=>{for(let i=0;i<2;i++)form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));});
+  const submittedInquiry=await inquiryResponse;assert.ok(submittedInquiry.request().postDataJSON().args[0].requestId);assert.equal((await submittedInquiry.json()).success,true);
+  await mapPage.getByTestId('rental-coordination-only').waitFor();assert.equal(inquirySubmissions,1);
+  console.log('PASS rental contact validation, synchronous duplicate submit protection, tracking disclaimer');
   await mapPage.close();
   console.log('PASS administrator creates an apartment with public map coordinates; provider links preserve the point and exact address stays private');
   const crawled=await context.request.get(origin+'/en/hostels/browser-hostel');assert.equal(crawled.status(),200);const html=await crawled.text();assert.ok(html.includes('<title>Name English · YEREVANHUB</title>'));assert.ok(html.includes('hreflang="fa"'));assert.ok(html.includes('Name English'));

@@ -8,6 +8,7 @@ import {ServiceProvidersAdmin} from '../components/ServiceProvidersAdmin';
 import {serviceProviderText} from '../i18n/serviceProvider';
 import {RentalOwnersAdmin} from '../components/RentalOwnersAdmin';
 import {rentalOwnerText} from '../i18n/rentalOwner';
+import {rentalInquiryTransitions} from '../utils/rental-owner';
 import {ModerationCenter} from '../components/ModerationCenter';
 import {moderationText} from '../i18n/moderation';
 import {AccountAccessManager} from '../components/AccountAccessManager';
@@ -927,7 +928,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
                     <select
                       aria-label={tAdmin.tableColStatus}
                       className="field"
-                      disabled={busy}
+                      disabled={busy || !rentalInquiryTransitions[inquiry.status].length}
                       value={inquiry.status}
                       onChange={(e) =>
                         void run(() =>
@@ -939,15 +940,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
                       }
                     >
                       {(
-                        [
-                          "pending_review",
-                          "coordinating",
-                          "proposed_terms",
-                          "agreed",
-                          "rejected",
-                          "cancelled",
-                          "completed",
-                        ] as const
+                        [inquiry.status, ...rentalInquiryTransitions[inquiry.status]]
                       ).map((key) => (
                         <option key={key} value={key}>
                           {t[key]}

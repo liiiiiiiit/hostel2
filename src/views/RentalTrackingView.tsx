@@ -111,6 +111,13 @@ const RENTAL_TRACKING_TEXTS = {
   },
 };
 
+const coordinationOnly = {
+  fa:'این وضعیت فقط مراحل هماهنگی درخواست را ثبت می‌کند؛ قرارداد امضاشده، پرداخت تأییدشده یا رزرو خودکار ملک ایجاد نمی‌کند.',
+  en:'This status records inquiry coordination only. It does not create a signed contract, confirm payment, or automatically reserve the property.',
+  ru:'Этот статус отражает только согласование заявки. Он не создаёт подписанный договор, не подтверждает платёж и не бронирует объект автоматически.',
+  hy:'Այս կարգավիճակը միայն գրանցում է հարցման համաձայնեցումը։ Այն չի ստեղծում ստորագրված պայմանագիր, հաստատում վճարում կամ ինքնաշխատ ամրագրում բնակարանը։',
+};
+
 export const RentalTrackingView: React.FC<Props> = ({
   currentLang,
   inquiry,
@@ -163,6 +170,8 @@ export const RentalTrackingView: React.FC<Props> = ({
             {statusInfo.text}
           </div>
         </div>
+
+        <p className="text-sm leading-relaxed text-slate-600" data-testid="rental-coordination-only">{coordinationOnly[currentLang]}</p>
 
         {inquiry.adminNotes && (
           <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-950 space-y-1">

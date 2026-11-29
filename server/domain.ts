@@ -1,6 +1,7 @@
 import {managesHostel,requirePermission} from '../src/utils/authorization.js';
 import {inventoryBookings} from '../src/utils/pricing.js';
-import { rentalScheduleIsValid } from '../src/utils/rental-inquiries.js';
+import { rentalContactIsValid, rentalScheduleIsValid } from '../src/utils/rental-inquiries.js';
+import { rentalInquiryTransitions } from '../src/utils/rental-owner.js';
 import { createHash } from 'node:crypto';
 import { occupancyIsValid, guestsPerUnit } from '../src/utils/occupancy.js';
 import { publicationIssues } from '../src/utils/properties.js';
@@ -751,6 +752,7 @@ export class Store {
 
   // Rentals
   public createRentalInquiry(data: {
+    requestId?: string;
     propertyId: string;
     guestName: string;
     contact: string;
@@ -765,7 +767,7 @@ export class Store {
     if (!rental || rental.status !== 'published') return { success: false, error: 'ملک یافت نشد.' };
     if (rental.publicPreview) return { success: false, error: 'این ملک آزمایشی است و درخواست اجاره یا بازدید نمی‌پذیرد.' };
     if (!rentalScheduleIsValid(data)) return { success:false, error:'تاریخ یا مدت درخواست اجاره و بازدید معتبر نیست.' };
-    if (!data.guestName.trim() || !data.contact.trim() ||
+    if (!data.guestName.trim() || !rentalContactIsValid(data.contact) ||
         (data.residentsCount !== undefined && (!Number.isInteger(data.residentsCount) || data.residentsCount < 1 || data.residentsCount > rental.maxResidents))) {
       return { success: false, error: 'اطلاعات متقاضی یا تعداد ساکنین معتبر نیست.' };
     }
@@ -802,10 +804,12 @@ export class Store {
   public updateRentalInquiryStatus(inquiryId: string, status: RentalInquiryStatus, adminNotes?: string) {
     this.requireAdmin();
     const inq = this.state.rentalInquiries.find(i => i.id === inquiryId);
-    if (!inq) return;
+    if (!inq) throw new Error('اطلاعات واردشده معتبر نیست.');
+    if (status !== inq.status && !rentalInquiryTransitions[inq.status].includes(status))
+      throw new Error('تغییر وضعیت مجاز نیست.');
     inq.status = status;
     if (adminNotes !== undefined) inq.adminNotes = adminNotes;
-    inq.updatedAt = this.now().toISOString();
+    inq.updatedAt = new Date(Math.max(this.now().getTime(), (Date.parse(inq.updatedAt) || 0) + 1)).toISOString();
     this.logAudit('UPDATE_RENTAL_INQUIRY', 'RENTAL_INQUIRY', inq.id, `تغییر وضعیت درخواست اجاره به ${status}`);
     this.persist();
   }

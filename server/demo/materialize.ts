@@ -242,20 +242,17 @@ export async function materialize(
     as(admin);
     if (!result.inquiry) throw Error("Missing rental inquiry");
     if(plan.version>=5&&i%2===0)sharedRentalInquiryIds.push(result.inquiry.id);
-    store.updateRentalInquiryStatus(
-      result.inquiry.id,
-      (
-        [
-          "pending_review",
-          "coordinating",
-          "agreed",
-          "rejected",
-          "cancelled",
-          "completed",
-        ] as const
-      )[i % 6],
-      "SYNTHETIC status",
-    );
+    // Generate the same final synthetic statuses through the real workflow.
+    const paths = [
+      ["pending_review"],
+      ["coordinating"],
+      ["coordinating", "proposed_terms", "agreed"],
+      ["rejected"],
+      ["cancelled"],
+      ["coordinating", "proposed_terms", "agreed", "completed"],
+    ] as const;
+    for (const status of paths[i % paths.length])
+      store.updateRentalInquiryStatus(result.inquiry.id, status, "SYNTHETIC status");
   }
   as(admin);
   // Vary publication only after dependent requests have passed normal open-listing rules.

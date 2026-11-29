@@ -1,7 +1,9 @@
 import {rentalOwnerText} from '../i18n/rentalOwner';
 import { PublicPreviewNotice } from '../components/PublicPreviewNotice';
 import { ListingDisclosure } from '../components/ListingDisclosure';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { createRequestId } from '../utils/request-id';
+import { rentalContactIsValid } from '../utils/rental-inquiries';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Building2, Check, MapPin, Users, Ruler, AlertCircle, Loader2 } from 'lucide-react';
 import { AppLanguage, RentalProperty } from '../types';
 import { UI_TRANSLATIONS } from '../i18n/translations';
@@ -12,6 +14,7 @@ import { RentalLocationMap } from '../components/HostelLocationMap';
 import { VerificationInfo } from '../components/VerificationInfo';
 import { PlaceActions } from '../components/PlaceActions';
 interface Props { currentLang: AppLanguage; rental: RentalProperty; onNavigate: (view: string, params?: any) => void }
+const invalidContact = {fa:'تلفن یا ایمیل معتبر وارد کنید.',en:'Enter a valid phone number or email.',ru:'Введите действительный телефон или адрес электронной почты.',hy:'Մուտքագրեք վավեր հեռախոսահամար կամ էլ. հասցե։'};
 const COPY = {
   fa: { home:'خانه', overview:'دربارهٔ این ملک', specs:'مشخصات', area:'متراژ', bedrooms:'اتاق خواب', floor:'طبقه', residents:'حداکثر ساکنین', elevator:'آسانسور دارد', noElevator:'بدون آسانسور', amenities:'امکانات', costs:'اجاره و هزینه‌ها', nightly:'هر شب', monthly:'ماهانه', deposit:'ودیعه', commission:'کمیسیون', cleaning:'نظافت', terms:'شرایط اجاره و ودیعه', utilities:'قبوض و هزینه‌های جاری', included:'شامل اجاره', tenant:'به عهدهٔ مستأجر', meter:'بر اساس مصرف', electricity:'برق', water:'آب', gas:'گاز', internet:'اینترنت', maintenance:'شارژ ساختمان', minimum:'حداقل اقامت', nights:'شب', months:'ماه', request:'درخواست بازدید یا اجاره', visit:'بازدید', rent:'اجاره', name:'نام و نام خانوادگی', contact:'تلفن یا ایمیل', visitDate:'زمان بازدید پیشنهادی', startDate:'تاریخ شروع', duration:'مدت مورد نظر', durationHint:'مثلاً ۳ ماه', people:'تعداد ساکنین', notes:'توضیحات بیشتر', optional:'اختیاری', submit:'ارسال درخواست', submitting:'در حال ارسال', disclaimer:'پس از بررسی، برای هماهنگی با شما تماس می‌گیریم. ثبت درخواست به معنی تأیید اجاره نیست.', private:'نشانی دقیق پس از هماهنگی در اختیار شما قرار می‌گیرد.', nameRequired:'نام و نام خانوادگی را وارد کنید.', contactRequired:'تلفن یا ایمیل خود را وارد کنید.', failed:'ارسال درخواست انجام نشد؛ دوباره تلاش کنید.', wifi:'وای‌فای', ac:'تهویه', centralHeating:'گرمایش', washingMachine:'ماشین لباس‌شویی', dishwasher:'ماشین ظرف‌شویی', balcony:'بالکن', parking:'پارکینگ', petFriendly:'حیوان خانگی مجاز' },
   en: { home:'Home', overview:'About this property', specs:'At a glance', area:'Area', bedrooms:'Bedrooms', floor:'Floor', residents:'Max. residents', elevator:'Elevator', noElevator:'No elevator', amenities:'Amenities', costs:'Rent & costs', nightly:'per night', monthly:'per month', deposit:'Deposit', commission:'Commission', cleaning:'Cleaning', terms:'Lease & deposit terms', utilities:'Utilities', included:'Included in rent', tenant:'Paid by tenant', meter:'Based on usage', electricity:'Electricity', water:'Water', gas:'Gas', internet:'Internet', maintenance:'Building fees', minimum:'Minimum stay', nights:'nights', months:'months', request:'Arrange a visit or rental', visit:'Viewing', rent:'Rental', name:'Full name', contact:'Phone or email', visitDate:'Preferred viewing time', startDate:'Move-in date', duration:'Preferred lease length', durationHint:'e.g. 3 months', people:'Residents', notes:'Additional details', optional:'optional', submit:'Send inquiry', submitting:'Sending', disclaimer:'We will contact you after reviewing your inquiry. Sending it does not confirm a rental.', private:'The exact address is shared after coordination.', nameRequired:'Enter your full name.', contactRequired:'Enter your phone or email.', failed:'Your inquiry could not be sent. Please try again.', wifi:'Wi-Fi', ac:'Air conditioning', centralHeating:'Heating', washingMachine:'Washing machine', dishwasher:'Dishwasher', balcony:'Balcony', parking:'Parking', petFriendly:'Pets welcome' },
@@ -25,15 +28,19 @@ export const RentalDetailView: React.FC<Props> = ({ currentLang, rental, onNavig
   const [proposedVisitDate,setProposedVisitDate]=useState(()=>`${yerevanToday()}T17:00`); const [desiredStartDate,setDesiredStartDate]=useState(yerevanToday);
   const [desiredDurationText,setDesiredDurationText]=useState(''); const [residentsCount,setResidentsCount]=useState(1); const [notes,setNotes]=useState('');
   const [shareWithOwner,setShareWithOwner]=useState(false);const [isSubmitting,setIsSubmitting]=useState(false); const [formError,setFormError]=useState('');
+  const submission=useRef({fingerprint:'',key:createRequestId(),busy:false});
   const primaryPrice=rental.pricePerMonthAMD ?? rental.pricePerNightAMD;
   const onSubmit=async(event:React.FormEvent)=>{
-    event.preventDefault();if(isSubmitting)return;setFormError('');
-    if(!guestName.trim()){setFormError(c.nameRequired);return;}if(!contact.trim()){setFormError(c.contactRequired);return;}
-    setIsSubmitting(true);
+    event.preventDefault();if(submission.current.busy)return;setFormError('');
+    if(!guestName.trim()){setFormError(c.nameRequired);return;}if(!rentalContactIsValid(contact)){setFormError(invalidContact[currentLang]);return;}
+    const payload={propertyId:rental.id,guestName:guestName.trim(),contact:contact.trim(),requestType,desiredStartDate:requestType==='rent'?desiredStartDate:undefined,desiredDurationText:requestType==='rent'?desiredDurationText:undefined,proposedVisitDate:requestType==='visit'?proposedVisitDate:undefined,residentsCount,notes,shareWithOwner:!!rental.ownerRequestsEnabled&&shareWithOwner};
+    const fingerprint=JSON.stringify(payload);
+    if(submission.current.fingerprint!==fingerprint)submission.current={fingerprint,key:createRequestId(),busy:false};
+    submission.current.busy=true;setIsSubmitting(true);
     try {
-      const result=await appStore.createRentalInquiry({propertyId:rental.id,guestName,contact,requestType,desiredStartDate:requestType==='rent'?desiredStartDate:undefined,desiredDurationText:requestType==='rent'?desiredDurationText:undefined,proposedVisitDate:requestType==='visit'?proposedVisitDate:undefined,residentsCount,notes,shareWithOwner:!!rental.ownerRequestsEnabled&&shareWithOwner});
+      const result=await appStore.createRentalInquiry({...payload,requestId:submission.current.key});
       if(result.success&&result.inquiry)onNavigate('rental-track',{token:result.inquiry.privateToken});else setFormError(result.error||c.failed);
-    } catch {setFormError(c.failed);}finally{setIsSubmitting(false);}
+    } catch {setFormError(c.failed);}finally{submission.current.busy=false;setIsSubmitting(false);}
   };
   const utilityValue=(value:string)=>value==='included'?c.included:value==='meter_reading'?c.meter:c.tenant;
   const photoCount=rental.photos.length;
