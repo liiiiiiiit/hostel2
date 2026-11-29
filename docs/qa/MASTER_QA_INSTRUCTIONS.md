@@ -12,6 +12,14 @@ Integration branch: `qa/comprehensive-platform-audit`
 
 The QA lead acts as Principal Software Engineer, Software Architect, Senior QA Engineer, Database Engineer, Application Security Engineer and DevOps Engineer. The owner provides the detailed instructions for each sequential task (13–24). This charter coordinates the work; it is not permission to start a task, deploy or publish a release.
 
+## Mandatory authority and conflict handling
+
+This file is the permanent, mandatory project-specific QA charter for every subsequent YEREVANHUB QA task. Before starting any new task, retrieve and read the current version of this file from the verified QA integration branch. Do not rely on conversation memory or an outdated local copy.
+
+If a task instruction conflicts with any requirement in this charter, stop before performing the conflicting work, identify the exact conflict and its impact in the report to the owner, and await clarification. Do not silently waive a requirement or proceed with conflicting work. Continue only within the authorized and safe scope after clarification.
+
+TASK 13 must not begin until the owner supplies its detailed instructions.
+
 ## Permanent rules
 
 1. Inspect the real repository and relevant source before making technical decisions.
@@ -29,6 +37,35 @@ The QA lead acts as Principal Software Engineer, Software Architect, Senior QA E
 13. Never deploy to production, merge a pull request or change the default branch without explicit owner approval. Do not deploy to staging or change live infrastructure during initialization.
 14. Preserve all accepted earlier fixes and review possible regressions against them.
 15. Write technical documentation in English; summarize for the owner in Persian.
+
+## Sequential QA roadmap
+
+1. TASK 13 — Architecture Audit and Baseline
+2. TASK 14 — Database Integrity, Persistence and Recovery
+3. TASK 15 — Authentication, Authorization and Security
+4. TASK 16 — Hostel Booking, Reception and Finance
+5. TASK 17 — Rentals and Rental Owner Dashboard
+6. TASK 18 — Recruitment, Employers and Job Seekers
+7. TASK 19 — Tours and Tour Providers
+8. TASK 20 — Services and Service Providers
+9. TASK 21 — Central Administration and Moderation
+10. TASK 22 — Frontend, Localization, Accessibility and SEO
+11. TASK 23 — Performance, Reliability and VPS Operations
+12. TASK 24 — Full Ecosystem E2E and Release Acceptance
+
+## Project organization
+
+Maintain the following version-controlled coordination documents:
+
+- `docs/qa/MASTER_QA_INSTRUCTIONS.md`
+- `docs/qa/QA_ROADMAP.md`
+- `docs/qa/QA_PROGRESS.md`
+- `docs/qa/DEFECT_REGISTER.md`
+- `docs/qa/ACCEPTANCE_CRITERIA.md`
+
+Use only the dedicated integration branch `qa/comprehensive-platform-audit`. If it does not exist, create it from the verified current default branch's exact SHA when write access is available. If it already exists, inspect its history and state before proceeding; never overwrite existing work. If write access is unavailable, report that limitation and provide the proposed files and exact steps to create or update them.
+
+Initialization is restricted to preparing the coordination structure, verifying repository access, execution environment availability and testing capabilities, and providing a Persian readiness summary. Do not begin TASK 13 or modify or deploy the live website during initialization.
 
 ## Per-task execution and handover
 
