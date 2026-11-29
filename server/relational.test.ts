@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createClient, type Transaction, type TransactionMode, type InStatement } from '@libsql/client';
+import { createClient, type Transaction, type InStatement } from '@libsql/client';
 import { Database } from './database.js';
 import { Store } from './domain.js';
 import { rollbackRelational } from './relational-migration.js';
@@ -31,8 +31,8 @@ function instrument(db: Database) {
         changed: number;
         mode: string;
     }[] = [];
-    const original = db.client.transaction.bind(db.client);
-    db.client.transaction = async (mode?: TransactionMode) => {
+    const original = db.openTransaction.bind(db);
+    db.openTransaction = async (mode?: 'read'|'write') => {
         const tx = await original(mode);
         const run = tx.execute.bind(tx);
         const batch = tx.batch.bind(tx);

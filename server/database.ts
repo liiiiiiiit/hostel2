@@ -35,6 +35,8 @@ export class Database {
   private ready: Promise<void>;
   private queue: Promise<unknown> = Promise.resolve();
   private writeQueue: ReturnType<typeof databaseWriteQueue>;
+  private readonly localWriterConfig?: { url: string; authToken?: string };
+  private localWriter?: Client;
   private closed = false;
   private contexts = new WeakMap<Transaction,LoadedState>();
   constructor(options: DatabaseOptions = {}) {
@@ -47,8 +49,14 @@ export class Database {
     if (!url) mkdirSync('data', { recursive: true });
     if (process.env.VERCEL && url?.startsWith('file:')) throw new Error('Vercel requires a remote DATABASE_URL; local files are ephemeral.');
     this.demo = !['staging','production'].includes(applicationEnvironment()) && process.env.NODE_ENV !== 'production' && !process.env.VERCEL && (options.demo ?? process.env.DEMO_MODE === 'true');
-    this.client = createClient({ url: url ?? 'file:data/hostel.db', authToken: options.authToken ?? process.env.DATABASE_AUTH_TOKEN });
-    this.writeQueue = databaseWriteQueue(url ?? 'file:data/hostel.db');
+    const databaseUrl = url ?? 'file:data/hostel.db';
+    const authToken = options.authToken ?? process.env.DATABASE_AUTH_TOKEN;
+    this.client = createClient({ url: databaseUrl, authToken, ...(databaseUrl.startsWith('file:') ? { timeout: 5000 } : {}) });
+    // A file-backed writer can be discarded independently after a failed BEGIN
+    // or COMMIT. Do not open a second database for in-memory configurations.
+    if (databaseUrl.startsWith('file:') && !/^file::memory:|[?&]mode=memory(?:&|$)/i.test(databaseUrl))
+      this.localWriterConfig = { url: databaseUrl, authToken };
+    this.writeQueue = databaseWriteQueue(databaseUrl);
     this.ready = this.writeQueue.run(async () => { if((url??'file:').startsWith('file:'))await this.client.execute('PRAGMA busy_timeout=5000'); await guardMigrations(this.client,options.migrationBackup); await ensureDatabaseEnvironment(this.client); await this.initialize(options); await this.client.batch([jobTable, applicationTable, tourTable, tourBookingTable], 'write'); await migrateProviders(this.client); await migrateServices(this.client); await migrateMediaCleanup(this.client); await migrateAuthorization(this.client); await migrateJobSeekers(this.client); await migrateRecruitment(this.client); await migrateModeration(this.client); await migrateRentalOwners(this.client); await migrateServiceProviders(this.client); await migrateCentralAdmin(this.client); await migrateRelease(this.client); });
     this.queue = this.ready.catch(() => {});
   }
@@ -105,13 +113,47 @@ export class Database {
       await tx.commit();
     } catch (error) { await tx.rollback(); throw error; } finally { tx.close(); }
   }
+  private async writeClient(): Promise<Client> {
+    if (!this.localWriterConfig) return this.client;
+    if (!this.localWriter) {
+      // Access is serialized by writeQueue. A single connection ensures these
+      // per-connection settings apply to the actual write transaction.
+      const writer = createClient({ ...this.localWriterConfig, concurrency: 1, timeout: 5000 });
+      try {
+        await writer.execute('PRAGMA foreign_keys=ON');
+        if (Number((await writer.execute('PRAGMA foreign_keys')).rows[0]?.foreign_keys) !== 1)
+          throw Error('Database must enforce foreign keys before writes.');
+        this.localWriter = writer;
+      } catch (error) { writer.close(); throw error; }
+    }
+    return this.localWriter;
+  }
+  /** Transaction acquisition seam for SQL tracing/fault injection. Business
+   * operations must use sqlTransaction rather than bypassing the write queue. */
+  async openTransaction(mode: 'read'|'write' = 'write'): Promise<Transaction> {
+    const client = mode === 'write' ? await this.writeClient() : this.client;
+    return client.transaction(mode);
+  }
   async sqlTransaction<T>(operation: (tx: Transaction) => Promise<T>, mode: 'read'|'write' = 'write'): Promise<T> {
     const run=async () => {
       await this.ready;
-      const tx=await this.client.transaction(mode);
-      try { const result=await operation(tx); await tx.commit(); return result; }
-      catch(error) { await tx.rollback(); throw error; }
-      finally { tx.close(); }
+      let tx: Transaction | undefined;
+      let discard = false;
+      try { tx=await this.openTransaction(mode); const result=await operation(tx); await tx.commit(); return result; }
+      catch(error) {
+        // A timed-out local BEGIN can leave the driver's pooled connection
+        // unable to commit a later write. Never replay the business operation;
+        // discard only the serialized writer so active readers are unaffected.
+        const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+        discard = mode === 'write' && !!this.localWriter && /^(SQLITE_BUSY|SQLITE_LOCKED)/.test(code);
+        try { if (tx && !tx.closed) await tx.rollback(); }
+        catch { discard = mode === 'write' && !!this.localWriter; }
+        throw error;
+      }
+      finally {
+        try { tx?.close(); }
+        finally { if (discard) { this.localWriter?.close(); this.localWriter = undefined; } }
+      }
     };
     if(mode==='read')return run();
     const task=this.writeQueue.run(run);this.queue=task.catch(()=>{});return task;
@@ -137,6 +179,6 @@ export class Database {
     if(this.closed)return;
     this.closed=true;
     try { await this.ready; await this.queue; }
-    finally { this.client.close(); this.writeQueue.release(); }
+    finally { this.localWriter?.close(); this.client.close(); this.writeQueue.release(); }
   }
 }

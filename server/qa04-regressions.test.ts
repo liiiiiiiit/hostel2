@@ -234,8 +234,8 @@ test("QA04: media deletion must not unlink a live file when its SQL transaction 
   assert(image?.id);
   const file = root + "/uploads/" + image.id + ".webp",
     bytes = await readFile(file);
-  const original = db.client.transaction.bind(db.client);
-  db.client.transaction = async (mode?) => {
+  const original = db.openTransaction.bind(db);
+  db.openTransaction = async (mode?) => {
     const tx = await original(mode),
       execute = tx.execute.bind(tx);
     let deleting = false;
@@ -262,7 +262,7 @@ test("QA04: media deletion must not unlink a live file when its SQL transaction 
     });
     assert.equal((await deleted.json()).success, false);
   } finally {
-    db.client.transaction = original;
+    db.openTransaction = original;
   }
   assert.equal(
     (
@@ -329,8 +329,8 @@ test("QA04: committed media deletion survives interrupted queue cleanup and safe
     "./media-cleanup.js"
   );
   await f.db.sqlTransaction((tx) => queueMediaDeletion(tx, asset));
-  const original = f.db.client.transaction.bind(f.db.client);
-  f.db.client.transaction = async (mode?) => {
+  const original = f.db.openTransaction.bind(f.db);
+  f.db.openTransaction = async (mode?) => {
     const tx = await original(mode),
       execute = tx.execute.bind(tx);
     let touched = false;
@@ -356,7 +356,7 @@ test("QA04: committed media deletion survives interrupted queue cleanup and safe
       /Injected/,
     );
   } finally {
-    f.db.client.transaction = original;
+    f.db.openTransaction = original;
   }
   assert.equal(
     (await f.db.client.execute("SELECT COUNT(*) AS n FROM media_assets"))

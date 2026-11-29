@@ -325,8 +325,8 @@ test("failed imports roll back SQL and owned image, detect manifest tampering an
   await rm(f.directory + "/uploads/" + plan.imageId + ".webp");
   // Fail a real business operation late in the transaction, after account/booking writes.
   await f.database.client.execute("UPDATE service_categories SET is_active=0");
-  const raw = f.database.client.transaction.bind(f.database.client);
-  f.database.client.transaction = async (mode?) => {
+  const raw = f.database.openTransaction.bind(f.database);
+  f.database.openTransaction = async (mode?) => {
     const tx = await raw(mode),
       execute = tx.execute.bind(tx);
     tx.execute = async (statement) => {
@@ -343,7 +343,7 @@ test("failed imports roll back SQL and owned image, detect manifest tampering an
     f.manager.seed(f.admin, batch.id),
     /injected service failure/,
   );
-  f.database.client.transaction = raw;
+  f.database.openTransaction = raw;
   assert.deepEqual(await readdir(f.directory + "/uploads"), []);
   assert.equal(
     (await f.database.client.execute("SELECT COUNT(*) AS n FROM demo_records"))
