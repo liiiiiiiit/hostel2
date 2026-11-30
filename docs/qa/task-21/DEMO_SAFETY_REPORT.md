@@ -1,0 +1,5 @@
+# Demo data safety
+
+Demo data manager only tested with existing disposable local/CI fixtures; no real user records, no VPS login or staging mutation. Existing production-mode guards reject demo operations, staging environment requires explicit configuration; automatic QA branch hosted deployment disabled. `npm run test:isolation` reports 10/10. Native full suite includes demo planner validation, deterministic generation, preview and provenance, actual synthetic batches, repeatability, selected cleanup and preservation of unrelated records, backup/recovery and atomicity. Existing CI uses a disposable Nginx/HTTPS staging instance with synthetic seeded records, disabled notifications and no real delivery; it does not address the user's deployed staging.
+
+Browser demo page is visible only where authorized staging configuration enables it. Existing CI demo UI covers fa/en/ru/hy and RTL/LTR, mobile/desktop, preview/validate, generation/import and selected cleanup. This run pending. No new demo recipes, data model, deletion scope or production-mode permission changes. Existing local tests passed; no claims about live deployment or stock production data.
