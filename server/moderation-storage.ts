@@ -50,6 +50,10 @@ export async function writeModeration(tx: Transaction, module: ContentModule, id
     await tx.execute({ sql: 'INSERT INTO content_moderation VALUES(?,?,?,1,?) ON CONFLICT(module,content_id) DO UPDATE SET status=excluded.status,version=content_moderation.version+1,updated_at=excluded.updated_at', args: [module, id, next, new Date().toISOString()] });
     await tx.execute({ sql: 'INSERT INTO moderation_events VALUES(?,?,?,?,?,?,?,?)', args: [randomUUID(), module, id, previous, next, note, actorId, new Date().toISOString()] });
 }
+/** Legacy rows predate moderation metadata. Keep the registry, queue and metrics aligned. Internal SQL aliases only. */
+export const legacyJobStatusSQL=(alias:string,state:string)=>`CASE WHEN ${state}='draft' THEN 'draft' WHEN ${state}='rejected' THEN 'rejected' WHEN ${alias}.approved=1 THEN 'published' ELSE 'pending_review' END`;
+export const legacyTourStatusSQL=(alias:string)=>`CASE WHEN ${alias}.published=0 THEN 'draft' WHEN ${alias}.approved=0 THEN 'pending_review' WHEN ${alias}.published=1 AND ${alias}.hidden=0 THEN 'published' ELSE 'draft' END`;
+export const legacyPropertyStatusSQL=(alias:string)=>`CASE WHEN ${alias}.listing_status='archived' THEN 'archived' WHEN (${alias}.kind='hostel' AND ${alias}.is_published=1) OR (${alias}.kind='rental' AND ${alias}.listing_status='published') THEN 'published' ELSE 'draft' END`;
 export function legacyModeration(module: ContentModule, row: Record<string, unknown>): ModerationStatus {
     if (module === 'hostel')
         return row.isPublished || row.is_published ? 'published' : (row.listingStatus ?? row.listing_status) === 'archived' ? 'archived' : 'draft';
