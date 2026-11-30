@@ -10,6 +10,7 @@ import { servicesText } from '../src/i18n/services.js';
 import { imageUrl } from './property-schemas.js';
 import { isTourPhone } from '../src/utils/tour-contact.js';
 import { yerevanToday } from '../src/utils/dates.js';
+import {serviceRequestTransitions} from '../src/utils/service-workflow.js';
 
 export class ServiceError extends Error {
   constructor(readonly code:'conflict'|'duplicate'|'missing'|'referenced'|'invalid'|'unavailable'|'forbidden',readonly status=400){super(code);}
@@ -60,6 +61,7 @@ function requireAdmin(actor:User|null){if(!can(actor,'services.manage'))throw ne
 const parse=<T>(value:unknown)=>JSON.parse(String(value)) as T;
 export function listing(row:Record<string,unknown>):ServiceListing{return {
  providerRequestsEnabled:!!row.provider_requests_enabled,
+ ...(row.publicly_visible===undefined?{}:{publiclyVisible:!!row.publicly_visible}),
  id:String(row.id),slug:String(row.slug),categoryId:String(row.category_id),version:Number(row.version),isActive:!!row.is_active,isFeatured:!!row.is_featured,isVerified:!!row.is_verified,allowBookingRequest:!!row.allow_booking_request,
  title:parse(row.title_json),shortDescription:parse(row.short_description_json),description:parse(row.description_json),address:parse(row.address_json),workingHours:parse(row.working_hours_json),priceRange:parse(row.price_range_json),
  coverImage:String(row.cover_image),gallery:parse(row.gallery_json),phone:String(row.phone),whatsapp:String(row.whatsapp),telegram:String(row.telegram),instagram:String(row.instagram),website:String(row.website),city:String(row.city),district:String(row.district),mapUrl:String(row.map_url),latitude:row.latitude===null?null:Number(row.latitude),longitude:row.longitude===null?null:Number(row.longitude),languagesSpoken:parse(row.languages_json),highlights:parse(row.highlights_json),createdAt:String(row.created_at),updatedAt:String(row.updated_at),
@@ -67,8 +69,10 @@ export function listing(row:Record<string,unknown>):ServiceListing{return {
 export async function serviceCategories(tx:Transaction,admin=false):Promise<ServiceCategory[]>{return(await tx.execute(`SELECT * FROM service_categories ${admin?'':'WHERE is_active=1'} ORDER BY sort_order,slug`)).rows.map(r=>({id:String(r.id),slug:String(r.slug),icon:String(r.icon),order:Number(r.sort_order),isActive:!!r.is_active,name:parse(r.name_json),version:Number(r.version)}));}
 const boolQuery=z.enum(['true','false','1','0']).transform(v=>v==='true'||v==='1');
 export const serviceQuery=z.object({category:z.string().trim().max(160).optional(),city:z.string().trim().max(120).optional(),language_spoken:z.enum(languages).optional(),search:z.string().trim().max(160).optional(),featured:boolQuery.optional(),verified:boolQuery.optional(),page:z.coerce.number().int().min(1).max(100000).default(1),pageSize:z.coerce.number().int().min(1).max(48).default(12)});
+/** Shared predicate for public catalog and management eligibility projection; aliases s,c. */
+export const servicePublicVisibility=()=>`s.is_active=1 AND c.is_active=1 AND ${moderationVisible('service','s.id')} AND ${serviceProviderVisible('s.id')}`;
 export async function searchServices(tx:Transaction,query:z.infer<typeof serviceQuery>):Promise<ServicePage>{
- const clauses=['s.is_active=1','c.is_active=1',moderationVisible('service','s.id'),serviceProviderVisible('s.id')],args:(string|number)[]=[];
+ const clauses=[servicePublicVisibility()],args:(string|number)[]=[];
  if(query.category){clauses.push('(c.slug=? OR c.id=?)');args.push(query.category,query.category);}
  if(query.city){clauses.push('s.city=? COLLATE NOCASE');args.push(query.city);}
  if(query.language_spoken){clauses.push('EXISTS(SELECT 1 FROM json_each(s.languages_json) WHERE value=?)');args.push(query.language_spoken);}
@@ -76,17 +80,17 @@ export async function searchServices(tx:Transaction,query:z.infer<typeof service
  for(const [field,value] of [['is_featured',query.featured],['is_verified',query.verified]] as const)if(value!==undefined){clauses.push('s.'+field+'=?');args.push(Number(value));}
  const from='FROM service_listings s JOIN service_categories c ON c.id=s.category_id WHERE '+clauses.join(' AND ');
  const total=Number((await tx.execute({sql:'SELECT COUNT(*) AS n '+from,args})).rows[0].n);
- const rows=(await tx.execute({sql:'SELECT s.*,EXISTS(SELECT 1 FROM service_provider_listings sp WHERE sp.service_id=s.id AND sp.owner_id IS NOT NULL) AS provider_requests_enabled '+from+' ORDER BY s.is_featured DESC,s.updated_at DESC,s.id LIMIT ? OFFSET ?',args:[...args,query.pageSize,(query.page-1)*query.pageSize]})).rows;
+ const rows=(await tx.execute({sql:'SELECT s.*,1 AS publicly_visible,EXISTS(SELECT 1 FROM service_provider_listings sp WHERE sp.service_id=s.id AND sp.owner_id IS NOT NULL) AS provider_requests_enabled '+from+' ORDER BY s.is_featured DESC,s.updated_at DESC,s.id LIMIT ? OFFSET ?',args:[...args,query.pageSize,(query.page-1)*query.pageSize]})).rows;
  return {items:rows.map(listing),total,page:query.page,pageSize:query.pageSize};
 }
 export async function getService(tx:Transaction,slugOrId:string):Promise<ServiceListing>{
- const row=(await tx.execute({sql:`SELECT s.*,EXISTS(SELECT 1 FROM service_provider_listings sp WHERE sp.service_id=s.id AND sp.owner_id IS NOT NULL) AS provider_requests_enabled FROM service_listings s JOIN service_categories c ON c.id=s.category_id WHERE (s.slug=? OR s.id=?) AND s.is_active=1 AND c.is_active=1 AND ${moderationVisible('service','s.id')} AND ${serviceProviderVisible('s.id')}`,args:[slugOrId,slugOrId]})).rows[0];
+ const row=(await tx.execute({sql:`SELECT s.*,1 AS publicly_visible,EXISTS(SELECT 1 FROM service_provider_listings sp WHERE sp.service_id=s.id AND sp.owner_id IS NOT NULL) AS provider_requests_enabled FROM service_listings s JOIN service_categories c ON c.id=s.category_id WHERE (s.slug=? OR s.id=?) AND ${servicePublicVisibility()}`,args:[slugOrId,slugOrId]})).rows[0];
  if(!row)throw new ServiceError('missing',404);return listing(row);
 }
 export async function serviceCities(tx:Transaction){return(await tx.execute(`SELECT DISTINCT s.city FROM service_listings s JOIN service_categories c ON s.category_id=c.id WHERE s.is_active=1 AND c.is_active=1 AND ${moderationVisible('service','s.id')} AND ${serviceProviderVisible('s.id')} ORDER BY s.city`)).rows.map(r=>String(r.city));}
 export async function servicesState(tx:Transaction,actor:User|null){
  const admin=can(actor,'services.manage');
- const services=admin?(await tx.execute('SELECT * FROM service_listings ORDER BY updated_at DESC,id')).rows.map(listing):(await searchServices(tx,{page:1,pageSize:6})).items;
+ const services=admin?(await tx.execute(`SELECT s.*,(${servicePublicVisibility()}) AS publicly_visible FROM service_listings s JOIN service_categories c ON c.id=s.category_id ORDER BY s.updated_at DESC,s.id`)).rows.map(listing):(await searchServices(tx,{page:1,pageSize:6})).items;
  const serviceRequests:ServiceRequest[]=admin?(await tx.execute('SELECT * FROM service_requests ORDER BY created_at DESC,reference')).rows.map(r=>({reference:String(r.reference),serviceId:String(r.service_id),serviceTitle:parse(r.title_json),name:String(r.name),contact:String(r.contact),preferredDate:String(r.preferred_date),note:String(r.note),status:r.status as ServiceRequest['status'],createdAt:String(r.created_at)})):[];
  return {services,serviceCategories:await serviceCategories(tx,admin),serviceRequests};
 }
@@ -126,6 +130,8 @@ export async function serviceAction(tx:Transaction,actor:User|null,action:keyof 
   if((await tx.execute({sql:references,args:[String(args[0])]})).rows.length)throw new ServiceError('referenced',409);
   if(!(await tx.execute({sql:'DELETE FROM '+table+' WHERE id=? AND version=?',args:[String(args[0]),Number(args[1])]})).rowsAffected)throw new ServiceError('conflict',409);
  }else if(action==='updateServiceRequest'){
+  const previous=requestStatus.parse(args[1]),next=requestStatus.parse(args[2]);
+  if(!serviceRequestTransitions[previous].includes(next))throw new ServiceError('conflict',409);
   if(!(await tx.execute({sql:'UPDATE service_requests SET status=? WHERE reference=? AND status=?',args:[String(args[2]),String(args[0]),String(args[1])]})).rowsAffected)throw new ServiceError('conflict',409);
  }
  return {success:true};

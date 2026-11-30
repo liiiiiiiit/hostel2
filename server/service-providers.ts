@@ -5,7 +5,8 @@ import type {User} from '../src/types/index.js';
 import type {ServiceBusiness,ServiceProviderState,ServiceProviderAdminState} from '../src/types/serviceProvider.js';
 import {requireLivePermission,authorizationUser,revokeAuthorizationSessions,auditAuthorization} from './authorization.js';
 import {createPasswordCredential} from './passwords.js';
-import {serviceInput,serviceAction,listing,serviceCategories,ServiceError} from './services.js';
+import {serviceInput,serviceAction,listing,serviceCategories,ServiceError,servicePublicVisibility} from './services.js';
+import {serviceRequestTransitions} from '../src/utils/service-workflow.js';
 import {serviceProviderEvent} from './service-provider-storage.js';
 import {writeModeration} from './moderation-storage.js';
 import {moderationTransitions,type ModerationStatus} from '../src/types/moderation.js';
@@ -38,12 +39,14 @@ async function business(tx:Transaction,userId:string):Promise<ServiceBusiness>{
 }
 export async function serviceProviderState(tx:Transaction,actor:User|null,q:z.infer<typeof providerQuery>):Promise<ServiceProviderState>{
  const user=await requireServiceProvider(tx,actor);
- const rows=(await tx.execute({sql:"SELECT s.*,p.version AS ownership_version,COALESCE(m.status,CASE WHEN s.is_active=1 THEN 'published' ELSE 'draft' END) AS moderation_status FROM service_listings s JOIN service_provider_listings p ON p.service_id=s.id LEFT JOIN content_moderation m ON m.module='service' AND m.content_id=s.id WHERE p.owner_id=? ORDER BY s.updated_at DESC,s.id",args:[user.id]})).rows;
+ const rows=(await tx.execute({sql:`SELECT s.*,(${servicePublicVisibility()}) AS publicly_visible,p.version AS ownership_version,COALESCE(m.status,CASE WHEN s.is_active=1 THEN 'published' ELSE 'draft' END) AS moderation_status FROM service_listings s JOIN service_categories c ON c.id=s.category_id JOIN service_provider_listings p ON p.service_id=s.id LEFT JOIN content_moderation m ON m.module='service' AND m.content_id=s.id WHERE p.owner_id=? ORDER BY s.updated_at DESC,s.id`,args:[user.id]})).rows;
  const listings=rows.map(r=>({...listing(r),ownershipVersion:Number(r.ownership_version),moderationStatus:String(r.moderation_status)}));
  const clauses=" FROM service_requests r JOIN service_provider_request_access a ON a.reference=r.reference JOIN service_provider_listings p ON p.service_id=r.service_id WHERE a.owner_id=? AND p.owner_id=?";
  const requestRows=(await tx.execute({sql:'SELECT r.*'+clauses+' ORDER BY r.created_at DESC,r.reference',args:[user.id,user.id]})).rows;
  const filtered=requestRows.filter(r=>(!q.serviceId||r.service_id===q.serviceId)&&JSON.stringify([r.name,r.contact,r.note]).toLocaleLowerCase().includes(q.search.toLocaleLowerCase()));
- return {profile:await business(tx,user.id),categories:await serviceCategories(tx),listings,requests:filtered.slice((q.page-1)*10,q.page*10).map(r=>({id:createHash('sha256').update(String(r.reference)+':provider').digest('hex'),serviceId:String(r.service_id),serviceTitle:JSON.parse(String(r.title_json)),name:String(r.name),contact:String(r.contact),preferredDate:String(r.preferred_date),note:String(r.note),status:r.status as 'new'|'contacted'|'closed',createdAt:String(r.created_at)})),totalRequests:filtered.length,page:q.page,stats:{listings:listings.length,published:listings.filter(s=>s.moderationStatus==='published').length,requests:requestRows.length},history:(await tx.execute({sql:'SELECT id,kind,created_at FROM service_provider_events WHERE owner_id=? ORDER BY created_at DESC,id DESC LIMIT 100',args:[user.id]})).rows.map(r=>({id:String(r.id),kind:String(r.kind),createdAt:String(r.created_at)}))};
+ const ownedCategories=new Set(listings.map(s=>s.categoryId));
+ const categories=(await serviceCategories(tx,true)).filter(c=>c.isActive||ownedCategories.has(c.id));
+ return {profile:await business(tx,user.id),categories,listings,requests:filtered.slice((q.page-1)*10,q.page*10).map(r=>({id:createHash('sha256').update(String(r.reference)+':provider').digest('hex'),serviceId:String(r.service_id),serviceTitle:JSON.parse(String(r.title_json)),name:String(r.name),contact:String(r.contact),preferredDate:String(r.preferred_date),note:String(r.note),status:r.status as 'new'|'contacted'|'closed',createdAt:String(r.created_at)})),totalRequests:filtered.length,page:q.page,stats:{listings:listings.length,published:listings.filter(s=>s.publiclyVisible).length,requests:requestRows.length},history:(await tx.execute({sql:'SELECT id,kind,created_at FROM service_provider_events WHERE owner_id=? ORDER BY created_at DESC,id DESC LIMIT 100',args:[user.id]})).rows.map(r=>({id:String(r.id),kind:String(r.kind),createdAt:String(r.created_at)}))};
 }
 export async function serviceProviderAdminState(tx:Transaction,actor:User|null):Promise<ServiceProviderAdminState>{
  await requireLivePermission(tx,actor,'accounts.assign');
@@ -100,7 +103,7 @@ export async function serviceProviderAction(tx:Transaction,actor:User|null,actio
   await serviceProviderEvent(tx,user.id,user.id,s.id,v.submit?'listing_submitted':'listing_saved');
  }else if(action==='updateProviderServiceRequest'){
   const user=await requireServiceProvider(tx,actor),[token,previous,next]=args as [string,'new'|'contacted'|'closed','new'|'contacted'|'closed'];
-  if(!({new:['contacted','closed'],contacted:['closed'],closed:[]} as Record<string,string[]>)[previous].includes(next))throw conflict();
+  if(!serviceRequestTransitions[previous].includes(next))throw conflict();
   const rows=(await tx.execute({sql:'SELECT r.reference,r.service_id FROM service_requests r JOIN service_provider_request_access a ON a.reference=r.reference JOIN service_provider_listings p ON p.service_id=r.service_id WHERE a.owner_id=? AND p.owner_id=?',args:[user.id,user.id]})).rows;
   const r=rows.find(r=>createHash('sha256').update(String(r.reference)+':provider').digest('hex')===token);if(!r)throw forbidden();
   const result=await tx.execute({sql:'UPDATE service_requests SET status=? WHERE reference=? AND status=?',args:[next,String(r.reference),previous]});if(!result.rowsAffected)throw conflict();await serviceProviderEvent(tx,user.id,user.id,String(r.service_id),'request_updated');

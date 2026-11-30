@@ -178,6 +178,68 @@ test('all four business locales and navigation are wired',()=>{
  assert.equal(parseRoute(routeHash('service-provider')).view,'service-provider');
 });
 
+test('QA20: category visibility and scoped dashboard projections remain consistent on normal admin catalog changes',async t=>{
+ const f=await fixture(t),p=await provider(f),s=await publishService(f,p,await listingDraft(f,p));
+ const getAdmin=async()=> (await f.admin.get('/api/admin/services')).data;
+ const initial=await getAdmin(),category=initial.serviceCategories.find(c=>c.id===s.categoryId);
+ const before=(await p.c.get('/api/service-provider')).data;assert.equal(before.stats.published,1);
+ assert.equal((await f.admin.action('saveServiceCategory',[{...category,isActive:false}])).data.success,true);
+ assert.equal((await f.client().get('/api/services/'+s.id)).status,404);
+ const after=(await p.c.get('/api/service-provider')).data;
+ assert.equal(after.listings[0].moderationStatus,'published','category availability must not erase moderation history');
+ assert.equal(after.listings[0].publiclyVisible,false);assert.equal(after.stats.published,0);
+ assert.equal(after.categories.find(c=>c.id===s.categoryId).isActive,false);
+ const adminState=await getAdmin();assert.equal(adminState.services.find(r=>r.id===s.id).publiclyVisible,false);
+ const current=adminState.serviceCategories.find(c=>c.id===s.categoryId);
+ assert.equal((await f.admin.action('saveServiceCategory',[{...current,isActive:true}])).data.success,true);
+ assert.equal((await f.client().get('/api/services/'+s.id)).status,200);
+ assert.equal((await p.c.get('/api/service-provider')).data.stats.published,1);
+ assert.equal((await getAdmin()).services.find(r=>r.id===s.id).publiclyVisible,true);
+ const profile=(await p.c.get('/api/service-provider')).data.profile;
+ assert.equal((await f.admin.action('saveServiceProviderAccount',[{...p.input,userId:p.user.id,version:profile.version,password:'',status:'suspended'}])).data.success,true);
+ assert.equal((await f.client().get('/api/services/'+s.id)).status,404);
+ assert.equal((await getAdmin()).services.find(r=>r.id===s.id).publiclyVisible,false);
+ assert.equal((await f.db.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');
+});
+
+test('QA20: independent business profile capability, localized listing media lifecycle and verification decisions',async t=>{
+ const f=await fixture(t),p=await provider(f);
+ assert.equal((await f.admin.action('grantRentalOwner',[{userId:p.user.id,status:'active',reason:'QA20 separate rental capability'}])).data.success,true);
+ await p.c.action('login',[p.input.email,f.password]);
+ const actor=(await p.c.get('/api/app')).data.state.currentUser;assert.equal(actor.serviceProviderAuthorized,true);assert.equal(actor.rentalOwnerAuthorized,true);
+ let state=(await p.c.get('/api/service-provider')).data;
+ assert.equal((await p.c.action('saveServiceBusiness',[{version:state.profile.version,businessName:'QA20 business profile',bio:'Synthetic bio',city:'Gyumri'}])).data.success,true);
+ let s=await listingDraft(f,p);
+ const bytes=await sharp({create:{width:16,height:16,channels:3,background:'#124536'}}).png().toBuffer();
+ const upload=await p.c.request('/api/service-provider/media?serviceId='+s.id,{method:'POST',headers:{'Content-Type':'image/png'},body:bytes});assert.equal(upload.status,201);const image=(await upload.json()).image;
+ const localized={fa:'خدمات آزمایشی',en:'QA20 synthetic clinic',ru:'Тестовая клиника',hy:'Փորձնական կլինիկա'};
+ s={...s,title:localized,phone:'+37491123456',whatsapp:'+37491123456',telegram:'@synthetic',instagram:'synthetic',website:'https://example.test',coverImage:image.url,gallery:[image.url]};
+ s=await publishService(f,p,s);
+ const publicRow=(await f.client().get('/api/services/'+s.id)).data.service;assert.deepEqual(publicRow.title,localized);assert.equal(publicRow.coverImage,image.url);assert.equal(publicRow.telegram,'@synthetic');assert.equal(publicRow.latitude,40.18);assert.equal(publicRow.isVerified,false);
+ for(const verified of [false,true,false]){const current=(await p.c.get('/api/service-provider')).data.listings[0];assert.equal((await f.admin.action('reviewServiceVerification',[{serviceId:s.id,version:current.version,verified,evidence:'QA20 synthetic review'}])).data.success,true);const result=(await f.client().get('/api/services/'+s.id)).data.service;assert.equal(result.isVerified,verified);assert.equal(result.publiclyVisible,true);}
+ state=(await p.c.get('/api/service-provider')).data;s=state.listings[0];assert.equal(state.profile.businessName,'QA20 business profile');
+ assert.equal((await p.c.action('saveProviderService',[{service:{...s,coverImage:'',gallery:[]},submit:false}])).data.success,true);
+ const deletion=await p.c.request('/api/service-provider/media?serviceId='+s.id+'&deleteMedia='+image.id,{method:'POST'});assert.equal(deletion.status,200);
+ assert.equal((await f.db.client.execute({sql:'SELECT COUNT(*) AS n FROM media_assets WHERE id=?',args:[image.id]})).rows[0].n,0);
+ state=(await p.c.get('/api/service-provider')).data;assert.ok(state.history.some(h=>h.kind==='profile_saved'));assert.ok(state.history.some(h=>h.kind==='image_removed'));
+ assert.equal((await f.db.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');assert.deepEqual((await f.db.client.execute('PRAGMA foreign_key_check')).rows,[]);
+});
+
+test('QA20: consented retry preserves a single shared request while unshared request stays with admin',async t=>{
+ const f=await fixture(t),a=await provider(f),b=await provider(f),s=await publishService(f,a,await listingDraft(f,a));
+ const guest=f.client(),input={requestId:randomUUID(),serviceId:s.id,version:s.version,name:'QA20 shared synthetic',contact:'shared@example.test',note:'Synthetic inquiry',shareWithProvider:true};
+ const first=await guest.action('requestService',[input]),retry=await guest.action('requestService',[input]);assert.equal(first.data.success,true);assert.equal(retry.data.serviceReference,first.data.serviceReference);
+ const privateRequest=await guest.action('requestService',[{...input,requestId:randomUUID(),name:'QA20 private synthetic',contact:'private@example.test',shareWithProvider:false}]);assert.equal(privateRequest.data.success,true);
+ assert.equal((await a.c.get('/api/service-provider')).data.requests.length,1);assert.equal((await b.c.get('/api/service-provider')).data.requests.length,0);
+ const admin=(await f.admin.get('/api/admin/service-requests')).data.serviceRequests;assert.equal(admin.length,2);
+ assert.equal((await f.db.client.execute('SELECT COUNT(*) AS n FROM service_provider_request_access')).rows[0].n,1);
+ const receipt=(await guest.get('/api/service-requests/'+first.data.serviceReference)).data;assert.deepEqual(Object.keys(receipt).sort(),['createdAt','status','title']);
+ const p=(await a.c.get('/api/service-provider')).data.requests[0];assert.equal((await a.c.action('updateProviderServiceRequest',[p.id,'new','closed'])).data.success,true);
+ assert.equal((await guest.get('/api/service-requests/'+first.data.serviceReference)).data.status,'closed');
+ const central=(await f.admin.get('/api/admin/central/records?module=serviceRequests')).data;assert.equal(central.total,2);assert.ok(central.items.some(row=>row.status==='closed'));
+ const reopened=new Database({url:process.env.DATABASE_URL});await reopened.waitUntilReady();try{assert.equal((await reopened.client.execute('SELECT COUNT(*) AS n FROM service_requests')).rows[0].n,2);assert.equal((await reopened.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');}finally{await reopened.close();}
+});
+
 test('service provider migration preserves all legacy rows, creates no implicit assignments and rolls back failed DDL',async t=>{
  const f=await fixture(t),before=await exportSnapshot(f.db.client);
  const fingerprint=(snap:typeof before)=>snap.tables.filter(t=>!t.name.startsWith('service_provider_')&&t.name!=='service_verification_reviews'&&t.name!=='module_migrations').map(t=>[t.name,JSON.stringify(t.rows)]);

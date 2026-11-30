@@ -128,3 +128,30 @@ test('unreferenced service/category deletion, duplicate slugs and concurrent edi
  assert.equal((await admin.action('deleteServiceCategory',[category.id,1])).data.success,true);
  assert.equal((await database.client.execute({sql:'SELECT id FROM service_listings WHERE id=?',args:[service.id]})).rows.length,0);
 });
+
+test('QA20: administrator uses the same terminal closed request lifecycle as providers',async t=>{
+ const {admin,visitor,listing,database}=await fixture(t),service=listing();
+ assert.equal((await admin.action('saveService',[service])).data.success,true);
+ const made=await visitor.action('requestService',[{requestId:crypto.randomUUID(),serviceId:service.id,version:1,name:'SYNTHETIC QA20',contact:'qa20@example.test',note:'',shareWithProvider:false}]);assert.equal(made.data.success,true);
+ const ref=made.data.serviceReference;
+ for(const [previous,next] of [['new','contacted'],['contacted','closed']])assert.equal((await admin.action('updateServiceRequest',[ref,previous,next])).data.success,true);
+ assert.equal((await admin.action('updateServiceRequest',[ref,'closed','new'])).response.status,409);
+ assert.equal((await visitor.request('/api/service-requests/'+ref)).data.status,'closed');
+ assert.equal((await database.client.execute('SELECT status FROM service_requests')).rows[0].status,'closed');
+});
+
+test('QA20: category localization, order, deactivation and reactivation preserve dependent listings',async t=>{
+ const {admin,visitor,listing,database}=await fixture(t);
+ const a={id:crypto.randomUUID(),slug:'qa20-a',icon:'other',order:100,isActive:true,name:translated('QA20 A'),version:0},b={...a,id:crypto.randomUUID(),slug:'qa20-b',order:101,name:translated('QA20 B')};
+ for(const c of [a,b])assert.equal((await admin.action('saveServiceCategory',[c])).data.success,true);
+ assert.equal((await admin.action('saveServiceCategory',[{...b,version:1,order:99,name:translated('QA20 edited')}])).data.success,true);
+ const rows=(await visitor.request('/api/service-categories')).data.categories.filter(c=>[a.id,b.id].includes(c.id));assert.deepEqual(rows.map(c=>c.id),[b.id,a.id]);assert.deepEqual(rows[0].name,translated('QA20 edited'));
+ const service=listing({categoryId:a.id});assert.equal((await admin.action('saveService',[service])).data.success,true);
+ assert.equal((await admin.action('saveServiceCategory',[{...a,version:1,isActive:false}])).data.success,true);
+ assert.equal((await visitor.request('/api/services?category='+a.slug)).data.total,0);
+ assert.equal((await admin.action('deleteServiceCategory',[a.id,2])).response.status,409);
+ assert.equal((await database.client.execute({sql:'SELECT COUNT(*) AS n FROM service_listings WHERE category_id=?',args:[a.id]})).rows[0].n,1);
+ assert.equal((await admin.action('saveServiceCategory',[{...a,version:2,isActive:true}])).data.success,true);
+ assert.equal((await visitor.request('/api/services?category='+a.slug)).data.total,1);
+ assert.deepEqual((await database.client.execute('PRAGMA foreign_key_check')).rows,[]);
+});
