@@ -234,3 +234,71 @@ test('recruitment locales have complete four-language keys', () => { for (const 
     assert.deepEqual(Object.keys(recruitmentText[l]), Object.keys(recruitmentText.fa));
     assert(Object.values(recruitmentText[l]).every(Boolean));
 } });
+
+test('QA18: employer publication labels distinguish approval, publication, changes, suspension and archive', async t => {
+    const f=await fixture(t), owner=await employer(f), job={...listing(),title:'QA18 synthetic moderation lifecycle'};
+    assert.equal((await owner.c.action('saveRecruitmentJob',[{job,publication:'pending',expiresAt:until(),moderationNote:''}])).data.success,true);
+    async function moderate(status:string) {
+        const queue=(await f.admin.get('/api/admin/moderation?module=job&status=all&search=QA18')).data;
+        const item=queue.items.find(i=>i.id===job.id);assert.ok(item);
+        assert.equal((await f.admin.action('moderateContent',[{targets:[{module:'job',id:job.id,version:item.version,contentVersion:item.contentVersion}],status,note:'Synthetic review',confirmed:true}])).data.success,true);
+        const state=(await owner.c.get('/api/recruitment')).data;
+        const current=state.jobs.items.find(j=>j.id===job.id);assert.ok(current);
+        assert.equal(current.moderationStatus,status);
+        const publicJobs=(await f.client().get('/api/app')).data.state.jobs;
+        assert.equal(publicJobs.some(j=>j.id===job.id),status==='published');
+        return {publication:current.publication,pending:state.stats.pending};
+    }
+    const approval=await moderate('approved');const published=await moderate('published');
+    const application=await f.client().action('applyForJob',[f.input(job.id,{version:3})]);assert.equal(application.data.success,true);
+    const changes=await moderate('changes_requested');
+    await moderate('published');const suspended=await moderate('suspended');const archived=await moderate('archived');
+    assert.deepEqual([approval,published,changes,suspended,archived],[
+        {publication:'approved_unpublished',pending:0},{publication:'approved',pending:0},{publication:'changes_requested',pending:0},
+        {publication:'suspended',pending:0},{publication:'archived',pending:0},
+    ]);
+    const filtered=await owner.c.get('/api/recruitment?publication=archived');assert.equal(filtered.status,200);assert.equal(filtered.data.jobs.total,1);
+    assert.equal(filtered.data.jobs.items[0].id,job.id);assert.equal(filtered.data.applications.total,1);
+    assert.equal((await f.db.client.execute({sql:'SELECT COUNT(*) n FROM job_applications WHERE job_id=?',args:[job.id]})).rows[0].n,1);
+    assert.equal((await f.db.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');assert.deepEqual((await f.db.client.execute('PRAGMA foreign_key_check')).rows,[]);
+});
+
+test('QA18: real employer/seeker lifecycle preserves explicit resume choice and rescheduling history',async t=>{
+    const f=await fixture(t),owner=await employer(f),peer=await employer(f),a=await f.traveler(),b=await f.traveler(),job=await publish(f,owner),other=await publish(f,peer);
+    const profile=(await a.c.get()).data.profile;
+    assert.equal((await a.c.action('saveSeekerProfile',[{...profile,headline:'QA18 synthetic profile',desiredRole:'Analyst',minimumSalary:230000,preferredLocation:'Yerevan',employmentTypes:['full_time','contract'],skills:['SQL'],languages:[{code:'en',proficiency:'fluent'}],experience:[{id:randomUUID(),title:'Analyst',organization:'Fictional',startDate:'2023-01',endDate:'2024-01',description:'Synthetic work'}],education:[{id:randomUUID(),institution:'Fictional institute',qualification:'Certificate',startDate:'2021-01',endDate:'2022-01',description:''}]}])).data.success,true);
+    const pdf=syntheticResume('QA18 original'), upload=await a.c.upload(pdf,'original.pdf');assert.equal(upload.status,201);const document=await upload.json();
+    const guest=await f.client().action('applyForJob',[f.input(job.id,{version:2,contact:a.user.email})]);assert.equal(guest.data.success,true);
+    assert.equal((await a.c.get()).data.applications.length,0);
+    const request=f.input(job.id,{version:2,consent:true,shareProfile:true,documentId:document.id});
+    const applied=await a.c.action('applyForJob',[request]);assert.equal(applied.data.success,true);const ref=applied.data.applicationReference;
+    assert.equal((await a.c.action('applyForJob',[request])).data.applicationReference===ref,true);
+    assert.equal((await b.c.action('applyForJob',[f.input(job.id,{version:2,consent:true})])).data.success,true);
+    const download=await owner.c.request('/api/job-applications/'+ref+'/resume');assert.equal(download.status,200);assert.equal(Buffer.from(await download.arrayBuffer()).equals(pdf),true);
+    const replacement=await a.c.upload(syntheticResume('QA18 replacement'),'replacement.pdf');assert.equal(replacement.status,201);const replacementDoc=await replacement.json();
+    const saved=(await a.c.get()).data.profile;assert.equal((await a.c.action('saveSeekerProfile',[{...saved,headline:'Updated synthetic profile'}])).data.success,true);
+    let app=(await owner.c.get('/api/recruitment')).data.applications.items.find(i=>i.reference===ref);
+    assert.equal(app.sharedProfile.headline,'QA18 synthetic profile');assert.equal(app.resume.id,document.id);
+    assert.equal((await a.c.action('deleteSeekerDocument',[document.id])).data.success,true);
+    app=(await owner.c.get('/api/recruitment')).data.applications.items.find(i=>i.reference===ref);assert.equal(!!app.resume,false);
+    assert.equal((await a.c.get()).data.documents.some(d=>d.id===replacementDoc.id),true);
+    const proposal={reference:ref,previousStatus:'received',previousId:null,startsAt:new Date(Date.now()+86400000).toISOString(),minutes:30,kind:'phone',location:'Synthetic coordination'};
+    assert.equal((await owner.c.action('scheduleRecruitmentInterview',[proposal])).data.success,true);
+    app=(await owner.c.get('/api/recruitment')).data.applications.items.find(i=>i.reference===ref);const first=app.interviews.find(i=>i.state==='proposed');assert.ok(first);
+    assert.equal((await owner.c.action('scheduleRecruitmentInterview',[{...proposal,previousStatus:'interview_scheduled',previousId:first.id,startsAt:new Date(Date.now()+172800000).toISOString()}])).data.success,true);
+    app=(await owner.c.get('/api/recruitment')).data.applications.items.find(i=>i.reference===ref);
+    assert.equal(app.interviews.find(i=>i.id===first.id).state,'cancelled');assert.equal(app.interviews.filter(i=>i.state==='proposed').length,1);
+    const second=app.interviews.find(i=>i.state==='proposed');assert.equal((await a.c.get()).data.applications[0].status,'interview_scheduled');
+    assert.equal((await owner.c.action('finishRecruitmentInterview',[second.id,'cancelled',true])).data.success,true);
+    assert.equal((await a.c.get()).data.applications[0].status,'reviewing');
+    assert.equal((await a.c.action('revokeApplicationSharing',[ref])).data.success,true);
+    app=(await owner.c.get('/api/recruitment')).data.applications.items.find(i=>i.reference===ref);assert.equal(!!app.sharedProfile,false);
+    assert.equal((await owner.c.action('closeRecruitmentJob',[job.id,2])).data.success,true);
+    assert.equal((await owner.c.action('renewRecruitmentJob',[job.id,3,until()])).data.success,true);
+    const data=(await owner.c.get('/api/recruitment')).data;assert.equal(data.stats.applications,3);assert.equal(data.stats.pending,1);
+    assert.equal((await peer.c.get('/api/recruitment')).data.stats.applications,0);
+    assert.equal((await peer.c.get('/api/recruitment')).data.jobs.items[0].id,other.id);
+    assert.equal((await f.admin.get('/api/recruitment?ownerId='+owner.user.id)).data.stats.applications,3);
+    assert.equal((await f.db.client.execute('SELECT COUNT(*) n FROM job_applications')).rows[0].n,3);
+    assert.equal((await f.db.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');assert.deepEqual((await f.db.client.execute('PRAGMA foreign_key_check')).rows,[]);
+});

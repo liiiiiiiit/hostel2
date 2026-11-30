@@ -396,7 +396,7 @@ export interface JobApplication {
 export interface JobPosting {
   moderationStatus?:import('./moderation.js').ModerationStatus;moderationFeedback?:string;
   /** Server-derived public eligibility; management visibility does not imply availability. */
-  publication?:'draft'|'pending'|'approved'|'rejected'|'expired'|'closed'; expiresAt?:string|null; moderationNote?:string;
+  publication?:'draft'|'pending'|'approved'|'approved_unpublished'|'changes_requested'|'rejected'|'expired'|'closed'|'suspended'|'archived'; expiresAt?:string|null; moderationNote?:string;
   acceptingApplications?:boolean;
   approved?:boolean;
   id: string; version: number; manageable: boolean;

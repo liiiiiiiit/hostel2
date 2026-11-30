@@ -41,6 +41,19 @@ export async function saveJob(tx: Transaction, actor: User | null, job: z.infer<
   throw new Error('اطلاعات واردشده معتبر نیست.');
 }
 
+function recruitmentPublication(row:Record<string,unknown>):NonNullable<JobPosting['publication']> {
+  // The explicit moderation state takes precedence over the legacy four-state
+  // recruitment record, which also represents sanctions as 'pending'.
+  if(row.moderation_status==='archived'||row.moderation_status==='suspended'||row.moderation_status==='changes_requested')return row.moderation_status;
+  if(row.recruitment_state==='draft')return 'draft';
+  if(row.recruitment_state==='rejected')return 'rejected';
+  if(row.status==='closed')return 'closed';
+  if(row.moderation_status==='approved')return 'approved_unpublished';
+  if(row.recruitment_state==='pending'||!row.approved)return 'pending';
+  if(row.expires_at&&String(row.expires_at)<=new Date().toISOString())return 'expired';
+  return 'approved';
+}
+
 export async function readJobs(tx: Transaction, actor: User | null): Promise<JobPosting[]> {
   const owner = can(actor,'jobs.manage')?actor!.id:'';
   const admin = Number(can(actor,'platform.admin'));
@@ -55,7 +68,7 @@ export async function readJobs(tx: Transaction, actor: User | null): Promise<Job
     id: String(row.id), title: String(row.title), company: String(row.company), location: String(row.location),
     schedule: String(row.schedule), description: String(row.description), contact: String(row.contact),
     salary: row.salary === null ? null : Number(row.salary), period: row.period as JobPosting['period'],
-    status: row.status as JobPosting['status'], version: Number(row.version), manageable: Boolean(row.manageable), approved:Boolean(row.approved), acceptingApplications:Boolean(row.accepting_applications), ...(row.manageable?{moderationStatus:row.moderation_status as JobPosting['moderationStatus'],moderationFeedback:String(row.feedback??''),expiresAt:row.expires_at?String(row.expires_at):null,moderationNote:String(row.moderation_note??''),publication:row.recruitment_state==='draft'?'draft':row.recruitment_state==='rejected'?'rejected':row.status==='closed'?'closed':row.recruitment_state==='pending'||!row.approved?'pending':row.expires_at&&String(row.expires_at)<=new Date().toISOString()?'expired':'approved'} as Pick<JobPosting,'expiresAt'|'moderationNote'|'publication'>:{}),
+    status: row.status as JobPosting['status'], version: Number(row.version), manageable: Boolean(row.manageable), approved:Boolean(row.approved), acceptingApplications:Boolean(row.accepting_applications), ...(row.manageable?{moderationStatus:row.moderation_status as JobPosting['moderationStatus'],moderationFeedback:String(row.feedback??''),expiresAt:row.expires_at?String(row.expires_at):null,moderationNote:String(row.moderation_note??''),publication:recruitmentPublication(row)} as Pick<JobPosting,'expiresAt'|'moderationNote'|'publication'>:{}),
   }));
 }
 
