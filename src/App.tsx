@@ -3,7 +3,7 @@ import {can} from './utils/authorization';
 import { servicesText } from './i18n/services';
 import {TranslatorView} from './views/TranslatorView';
 import {articleInLanguage} from './utils/article-language';
-import {publicPage} from './utils/public-seo';
+import {publicPage,canonicalPublicPath} from './utils/public-seo';
 
 import {parseBrowserRoute,browserPath} from './utils/public-routes';
 
@@ -118,7 +118,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
   useEffect(()=>{
     const isPrivate=!!window.location.hash||['admin','manager','account','account-action','booking-track','rental-track','saved','not-found'].includes(activeView);
-    const pagePath=window.location.pathname==='/'?'/'+currentLang+'/':window.location.pathname;const page=publicPage(storeState,pagePath+window.location.search,window.location.origin);
+    const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage(storeState,pagePath+window.location.search,window.location.origin);
     document.title=isPrivate?'YEREVANHUB':page.title;
     const meta=(name:string,value:string,property=false)=>{const selector=property?`meta[property="${name}"]`:`meta[name="${name}"]`;let element=document.head.querySelector(selector);if(!element){element=document.createElement('meta');element.setAttribute(property?'property':'name',name);document.head.appendChild(element);}element.setAttribute('content',value);};
     const staging=document.head.querySelector('meta[name="yh-environment"]')?.getAttribute('content')==='staging';

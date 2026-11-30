@@ -19,6 +19,11 @@ const intro = {
   ru: "Проживание в Армении",
   hy: "Կացություն Հայաստանում",
 };
+const sectionNames:Record<string,string[]>={hostels:['هاستل‌ها','Hostels','Хостелы','Հոսթելներ'],rentals:['اجاره ملک','Rentals','Аренда жилья','Վարձակալություն'],guides:['راهنمای سفر','Travel guides','Путеводители','Ուղեցույցներ'],translator:['مترجم','Translator','Переводчик','Թարգմանիչ'],about:['درباره ما','About us','О нас','Մեր մասին'],contact:['تماس با ما','Contact','Контакты','Կապ'],rules:['قوانین','Terms','Правила','Կանոններ'],privacy:['حریم خصوصی','Privacy','Конфиденциальность','Գաղտնիություն'],recommendations:['پیشنهاد اقامت','Stay recommendations','Рекомендации жилья','Կացության առաջարկներ']};
+export function canonicalPublicPath(pathname:string,defaultLanguage:AppLanguage='fa'){
+ const normalized=pathname.replace(/\/+$/,'')||'/'+defaultLanguage;
+ return /^\/(fa|en|ru|hy)$/.test(normalized)?normalized+'/':normalized;
+}
 export function publicPage(state: ClientState, rawPath: string, base: string) {
   const url = new URL(rawPath, "https://local.invalid");
   let parts: string[];
@@ -103,7 +108,7 @@ export function publicPage(state: ClientState, rawPath: string, base: string) {
       "recommendations",
     ].includes(section)
   ) {
-    content = `<h1>${escape(section === "hostels" || section === "rentals" ? intro[lang] : section)}</h1>${
+    content = `<h1>${escape(sectionNames[section][languages.indexOf(lang)])}</h1>${
       section === "guides"
         ? "<ul>" +
           state.articles
@@ -163,13 +168,11 @@ export function publicPage(state: ClientState, rawPath: string, base: string) {
     noindex = true;
     content = "<h1>404</h1>";
   }
-  const sectionNames:Record<string,string[]>={hostels:['هاستل‌ها','Hostels','Хостелы','Հոսթելներ'],rentals:['اجاره ملک','Rentals','Аренда жилья','Վարձակալություն'],guides:['راهنمای سفر','Travel guides','Путеводители','Ուղեցույցներ'],translator:['مترجم','Translator','Переводчик','Թարգմանիչ'],about:['درباره ما','About us','О нас','Մեր մասին'],contact:['تماس با ما','Contact','Контакты','Կապ'],rules:['قوانین','Terms','Правила','Կանոններ'],privacy:['حریم خصوصی','Privacy','Конфиденциальность','Գաղտնիություն'],recommendations:['پیشنهاد اقامت','Stay recommendations','Рекомендации жилья','Կացության առաջարկներ']};
   if(status===200&&parts.length===2&&sectionNames[section]){description=sectionNames[section][languages.indexOf(lang)]+' · YEREVANHUB';title=description;}
-  const localizedPath = url.pathname === "/" ? "/fa/" : url.pathname;
-  const canonical =
-    base + localizedPath.replace(/\/$/, "") + (parts.length === 1 ? "/" : "");
+  const canonicalPath=canonicalPublicPath(url.pathname);
+  const canonical=base+canonicalPath;
   const alternate = (language: AppLanguage) =>
-    base + localizedPath.replace(/^\/(fa|en|ru|hy)/, "/" + language);
+    base + canonicalPath.replace(/^\/(fa|en|ru|hy)/, "/" + language);
   const head = `<title>${escape(title)}</title><meta name="description" content="${escape(description.slice(0, 300))}"><link rel="canonical" href="${escape(canonical)}"><meta name="robots" content="${noindex ? "noindex,nofollow" : "index,follow"}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description.slice(0, 300))}"><meta property="og:url" content="${escape(canonical)}"><meta property="og:locale" content="${({fa:"fa_IR",en:"en_US",ru:"ru_RU",hy:"hy_AM"})[lang]}">${image ? `<meta property="og:image" content="${escape(new URL(image, base || "https://local.invalid").href)}">` : ""}${status === 200 && !noindex ? available.map((language) => `<link rel="alternate" hreflang="${language}" href="${escape(alternate(language))}">`).join("") : ""}`;
   const structured=status===200&&!noindex?'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':parts.length===1?'WebSite':'WebPage',name:title,url:canonical,inLanguage:lang}).replace(/</g,'\\u003c')+'</script>':'';
   const xDefault=status===200&&!noindex&&available.includes('fa')?'<link rel="alternate" hreflang="x-default" href="'+escape(alternate('fa'))+'">':'';
