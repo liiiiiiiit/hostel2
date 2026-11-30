@@ -17,4 +17,4 @@ All accounts, images and content in native fixtures are synthetic. No deployed a
 
 Provider owned inactive categories now appear in the management editor with localized nonpublished indicator, while active-only selection is retained for new listings. Moderation status is independent of actual availability and verification. New API projection is not persisted or trusted as a writable field.
 
-Existing `scripts/service-provider-browser-smoke.mjs` verifies real account UI, login, shared editing media, consent, tracking, profile, activity and viewport matrix in disposable CI staging. Native success is not browser evidence.
+The existing `scripts/service-provider-browser-smoke.mjs` executed successfully in [Staging isolation CI](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313472), job 141625262594. Actual logs confirm account UI, login, four-language shared editor, scoped image upload, moderation, customer consent and private tracking, persisted request status and profile, and **432** locale/theme/viewport layouts. Disposable CI staging only, not the user's VPS.

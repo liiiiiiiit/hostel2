@@ -13,4 +13,4 @@ Defensive source review, ordinary scoped authenticated reads and existing isolat
 | Public availability | Server catalog already excludes inactive owner/category and nonpublic moderation. Corrected management projection/homepage consistency (not an authorization bypass claim) |
 | Deployment safety | QA branch hosted deployment disabled, isolation test 10/10, no actual VPS change |
 
-Public business contact details are intentional listing content. Receipt references are private; no new exposure of customer information, evidence fields or credentials. Real live configuration, integrations, browser acceptance and production security are not certified.
+Public business contact details are intentional listing content. Receipt references are private; no new exposure of customer information, evidence fields or credentials. Isolated CI browser acceptance passed, including consent/tracking workflows. Real live configuration, integrations and production security are not certified.

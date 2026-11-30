@@ -15,7 +15,7 @@ Base `46d2773afa36f85532732a35135b03763e2dd9b5`; local code `1bd7a802f26e7789032
 | G20-09 | isolated `npm run db:migrate`, `npm run db:check` | 0/0 | versions 1–3, schema/all flags true, serviceProviders=true, 90 indexes, FK=0, integrity ok |
 | G20-10 | `npm run test:services` local | 1 | BLOCKED before browser launch: Chromium binary missing, exit 127 |
 | G20-11 | `git diff --check`, `node --check scripts/services-browser-smoke.mjs` | 0/0 | Syntax only |
-| G20-12 | GitHub Actions browser/responsive/iPad and disposable provider E2E | pending | Real CI results to be inspected; not a claimed pass |
+| G20-12 | GitHub Actions browser/responsive/iPad and disposable provider E2E | PASS | Four workflows succeeded on PR #24 head `6e16624c4f1e08418ef620a26ab504afead74eb4` |
 
 Commands from repo root:
 
@@ -32,4 +32,17 @@ env -i PATH="$PATH" LANG=C.UTF-8 APP_ENV=testing DATABASE_URL="file:$QA20_DB/tes
 env -i PATH="$PATH" LANG=C.UTF-8 APP_ENV=testing DATABASE_URL="file:$QA20_DB/test.db" MEDIA_STORAGE=local MEDIA_DIRECTORY="$QA20_DB/media" NOTIFICATION_DELIVERY=disabled DEMO_MODE=false npm run db:check
 ```
 
-Existing `.github/workflows/browser-audit.yml` runs services browser, general workflows, providers, four-language responsiveness and WebKit. Existing isolated staging workflow starts only a disposable runner and invokes `verifyServiceProviderUI`. Task20 adds admin terminal closed dropdown and category deactivation/reactivation UI assertions. Local browser execution did not produce screenshots. Native/API acceptance passed; visual acceptance pending. No production/staging deployment, merge or default-branch change requested.
+Existing `.github/workflows/browser-audit.yml` runs services browser, general workflows, providers, four-language responsiveness and WebKit. Existing isolated staging workflow starts only a disposable runner and invokes `verifyServiceProviderUI`. Task20 adds admin terminal closed dropdown and category deactivation/reactivation UI assertions. Local browser execution did not produce screenshots; CI supplied actual successful browser evidence. No production/staging deployment, merge or default-branch change requested.
+
+## Observed GitHub Actions results (PR #24)
+
+All four PR-triggered workflows reached completed/success on commit `6e16624c4f1e08418ef620a26ab504afead74eb4` before this documentation-only evidence update.
+
+| Workflow | Actual outcome |
+|---|---|
+| [Browser and responsive audit](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313448) | All six jobs success: browser, four language responsive jobs, iPad-WebKit. Service-specific step completed successfully, including added closed-select and category assertions; actual log confirms 176 directory/detail layouts across four languages, two themes and eleven widths, contacts/maps, request/restart, failed request/retry and unpublication without page errors. General provider-browser step also passes inherited Task19 tour workflow and restart. |
+| [Staging isolation](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313472) | Success; actual log confirms service-provider administrator UI, login, shared multilingual listing editor, scoped images, moderation, customer consent/private tracking, request status/profile persistence and 432 locale/theme/viewport layouts. Synthetic HTTPS, media, restore and integrity also passed. |
+| [Persistence and recovery](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313474) | Success |
+| [Release readiness measurements](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313520) | Success |
+
+Browser job ID 141625262935; isolated staging job ID 141625262594. Logs inspected directly, not inferred from test scripts. This is an isolated CI acceptance result for the tested code, not a guarantee of deployed VPS readiness. PR remains draft and unmerged. Any later runs on documentation-only commits are separate from the verified code run above.

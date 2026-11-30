@@ -17,4 +17,4 @@ Synthetic guests sent consented and unconsented requests. Retry used the same re
 | Database reopen | PASS both requests persisted, integrity ok |
 | Listing edit / original title | PASS existing historical snapshot and idempotency regressions |
 
-`new`, `contacted`, `closed` describe inquiries only. Neither processing nor closure confirms an appointment, payment, refund, booking or contract. No irreversible deletion introduced. Shared lifecycle reused from provider semantics, same server transitions for administrator and provider UI. Browser closed-select regression added; pending CI.
+`new`, `contacted`, `closed` describe inquiries only. Neither processing nor closure confirms an appointment, payment, refund, booking or contract. No irreversible deletion introduced. Shared lifecycle reused from provider semantics, same server transitions for administrator and provider UI. The added browser closed-select regression passed in [Browser and responsive audit](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313448), with consent and tracking browser evidence in [Staging isolation](https://github.com/liiiiiiiit/hostel2/actions/runs/46351313472).
