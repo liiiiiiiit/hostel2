@@ -14,7 +14,7 @@ Base `374d8bba5deb5976014cc0c14e7eb500d2a66ffb`, local code `8357936f2f34bc7a100
 | `npm run test:isolation` | PASS 10/10 |
 | Isolated migrate/check | PASS versions 1–3, schema/all flags true, 90 indexes, missing tables/indexes none, FK=0, integrity ok |
 | `git diff --check`, `node --check scripts/central-admin-browser-smoke.mjs` | PASS syntax/whitespace |
-| Actual Chromium/WebKit/isolated central UI CI | pending; no local engine claim |
+| Actual Chromium/WebKit/isolated central UI CI | PASS four workflows; no local engine claim |
 
 Commands from repository root:
 
@@ -30,4 +30,13 @@ env -i PATH="$PATH" LANG=C.UTF-8 APP_ENV=testing DATABASE_URL="file:$QA21_DB/tes
 env -i PATH="$PATH" LANG=C.UTF-8 APP_ENV=testing DATABASE_URL="file:$QA21_DB/test.db" MEDIA_STORAGE=local MEDIA_DIRECTORY="$QA21_DB/media" NOTIFICATION_DELIVERY=disabled DEMO_MODE=false npm run db:check
 ```
 
-`scripts/central-admin-browser-smoke.mjs` now tests every visible menu entry, all 25 registry module selectors, independent SQL counts and reset of case target. Existing CI tests central export/import, case, cleanup, settings, inbox, contrast, 432 locale/theme/viewport layouts, browser screenshot and restart/recovery. Browser workflow and provider/role/moderation/demo workflows are expected to run in disposable CI, but observed CI results will be recorded separately; no production acceptance claim.
+`scripts/central-admin-browser-smoke.mjs` now tests every visible menu entry, all 25 registry module selectors, independent SQL counts and reset of case target. All four workflows completed/success on PR #25 head `e0fa12fb21adcb21df39b904e4983b31361ab6bc` before this documentation-only update.
+
+| Workflow | Observed CI result |
+|---|---|
+| [Staging isolation](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498674), job 142094390753 | PASS actual log: all 37 administrator menu entries and 25 registry modules, SQL comparison, search, pagination, confirmed CSV/JSON export, validated category import, atomic archive/review restoration, private report/resolution, media queue, inbox, 432 central-admin layouts and screenshots; 72 moderation layouts; RBAC, demo UI and separate encrypted recovery passed. |
+| [Browser and responsive audit](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498342) | PASS all six jobs including Chromium workflows, four locale responsive jobs and iPad WebKit. |
+| [Persistence and recovery](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498273) | PASS |
+| [Release readiness measurements](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498584) | PASS |
+
+CI logs inspected directly. All new browser assertions passed, including case-target reset. The above are isolated CI results; no deployed VPS acceptance. PR is draft/unmerged. Subsequent documentation-only evidence changes may trigger separate runs, but code content is unchanged.

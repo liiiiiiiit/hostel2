@@ -12,4 +12,4 @@
 | Bulk archive and restore | Existing confirmed batch, stale-revision and reason validation; restored to review not public |
 | Mixed module archival | Actual historical booking/application/tour booking retained; no data deletion |
 
-Supported imports: service categories only, not generic module imports. Schema/row/byte limits retained, exact version checks at commit, no automatic bulk publication. No private production data exported. Browser downloads, preview/confirmation, archive/restore are scheduled in CI; local native result pass.
+Supported imports: service categories only, not generic module imports. Schema/row/byte limits retained, exact version checks at commit, no automatic bulk publication. No private production data exported. Browser downloads, preview/confirmation, archive/restore and persistent import/recovery passed in [Staging isolation CI](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498674); local native result pass.

@@ -27,3 +27,5 @@ Actual new native test exercised all 64 from/to pairs for every module, using sy
 | Total | 273 | 175 | 448 |
 
 Existing tests also verify mandatory reasons, version/content conflicts, rollback on audit failure, scoped moderation feedback, provider edits re-review and explicit sanctions not undone by legacy editors, approval-only not publicly visible, direct pages/sitemap and separate verification. New mixed batch: published hostel/job/tour with one real reservation, one application, one tour booking; archive all, assert all three entire historical row sets exactly unchanged; restore to pending review remains nonpublic. Existing service-request archive test retained. Archived → draft/pending only; no direct publication. Exact business rules apply; no new transitions or privilege exceptions.
+
+Observed [CI browser](https://github.com/liiiiiiiit/hostel2/actions/runs/46488498674) log confirms moderation administration queue/filter/preview, confirmed atomic bulk publication/suspension, private history, public visibility and 72 locale/theme/viewport layouts passed.
