@@ -58,12 +58,13 @@ export async function deleteTour(tx: Transaction, actor: User | null, id: string
 export async function readTours(tx: Transaction, actor: User | null): Promise<Tour[]> {
   const id = can(actor,'tours.manage')?actor!.id:'';
   const admin = Number(can(actor,'platform.admin'));
+  const visible = `${moderationVisible('tour','tour_listings.id')} AND published=1 AND hidden=0 AND approved=1 AND owner_id IN (SELECT id FROM users WHERE is_active=1)`;
   const { rows } = await tx.execute({
     sql: `SELECT id,title,organizer,destination,departure,schedule,duration,description,contact,price,published,hidden,version,approved,capacity,
       (SELECT status FROM content_moderation cm WHERE cm.module='tour' AND cm.content_id=tour_listings.id) AS moderation_status,
       (SELECT note FROM moderation_events me WHERE me.module='tour' AND me.content_id=tour_listings.id AND me.note!='content_saved' AND me.to_status=(SELECT status FROM content_moderation cm WHERE cm.module='tour' AND cm.content_id=tour_listings.id) ORDER BY created_at DESC,id DESC LIMIT 1) AS feedback,
-      owner_id=? AS owned FROM tour_listings
-      WHERE (${moderationVisible('tour','tour_listings.id')} AND published=1 AND hidden=0 AND approved=1 AND owner_id IN (SELECT id FROM users WHERE is_active=1)) OR owner_id=? OR ?=1 ORDER BY created_at DESC,id`,
+      (${visible}) AS publicly_visible, owner_id=? AS owned FROM tour_listings
+      WHERE (${visible}) OR owner_id=? OR ?=1 ORDER BY created_at DESC,id`,
     args: [id, id, admin],
   });
   return rows.map(row => ({
@@ -71,6 +72,6 @@ export async function readTours(tx: Transaction, actor: User | null): Promise<To
     id: String(row.id), title: String(row.title), organizer: String(row.organizer), destination: String(row.destination),
     departure: String(row.departure), schedule: String(row.schedule), duration: String(row.duration),
     description: String(row.description), contact: String(row.contact), price: row.price === null ? null : Number(row.price),
-    published: Boolean(row.published), hidden: Boolean(row.hidden), owned: Boolean(row.owned), version: Number(row.version), approved:Boolean(row.approved), capacity:Number(row.capacity),
+    published: Boolean(row.published), hidden: Boolean(row.hidden), owned: Boolean(row.owned), version: Number(row.version), approved:Boolean(row.approved), capacity:Number(row.capacity), publiclyVisible:Boolean(row.publicly_visible),
   }));
 }

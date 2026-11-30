@@ -381,6 +381,8 @@ export interface TourBooking {
 
 export interface Tour {
   moderationStatus?:import('./moderation.js').ModerationStatus;moderationFeedback?:string;
+  /** Public eligibility is independent of access to the management listing. */
+  publiclyVisible?:boolean;
   approved?:boolean; capacity?:number;
   id: string; version: number; owned: boolean; published: boolean; hidden: boolean;
   title: string; organizer: string; destination: string; departure: string; schedule: string;

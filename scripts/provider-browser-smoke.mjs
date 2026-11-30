@@ -70,10 +70,16 @@ try{
   for(const [label,value] of [['Tour name','Browser audited tour'],['Guide or agency','Audit guide'],['Destinations and route','Garni'],['Departure point','Yerevan'],['Dates or recurring days','Daily'],['Tour duration','One day'],['Itinerary and included services','Walking tour'],['Booking contact','organizer@audit.test']])await organizer.getByLabel(label,{exact:true}).fill(value);
   await organizer.getByLabel('Spots per date',{exact:true}).fill('2');await organizer.getByLabel('Publish publicly',{exact:true}).check();
   await mutation(organizer,'saveTour',()=>organizer.getByRole('button',{name:'Save tour',exact:true}).click());
+  const submittedCard=organizer.locator('article').filter({hasText:'Browser audited tour'});
+  await submittedCard.locator('.status-pill').getByText('Pending review',{exact:true}).waitFor();
   await navigate(guest,'tours');assert.equal(await guest.getByRole('heading',{name:'Browser audited tour'}).count(),0);
   await admin.reload();await tab(admin,'tours');await admin.locator('article').filter({hasText:'Browser audited tour'}).getByRole('button',{name:'Edit tour',exact:true}).click();
   await admin.getByLabel('Admin publication approval',{exact:true}).check();await mutation(admin,'saveTour',()=>admin.getByRole('button',{name:'Save tour',exact:true}).click());
-  await navigate(guest,'tours');const tour=guest.locator('article').filter({hasText:'Browser audited tour'});
+  await organizer.reload();await submittedCard.locator('.status-pill').getByText('Published',{exact:true}).waitFor();
+  await navigate(guest,'');await guest.getByRole('button',{name:'Browser audited tour',exact:true}).click();
+  const tour=guest.locator('article').filter({hasText:'Browser audited tour'});
+  await tour.getByRole('heading',{name:'Browser audited tour',exact:true}).waitFor();
+  assert(await guest.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'mobile tour page must not overflow');
   await tour.getByRole('button',{name:'Book this tour',exact:true}).click();await tour.locator('input[name="name"]').fill('Browser passenger');await tour.locator('input[name="contact"]').fill('passenger@audit.test');
   const tomorrow=new Date(Date.now()+86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Yerevan'});
   await tour.locator('input[type="date"]').fill(tomorrow);await tour.locator('input[type="number"]').fill('2');
