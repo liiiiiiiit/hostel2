@@ -4,7 +4,7 @@ import type { Transaction } from '@libsql/client';
 import type { User, Hostel, RentalProperty } from '../src/types/index.js';
 import { contentModules, moderationStates, moderationTransitions, type ContentModule, type ModerationItem, type ModerationPage, type ModerationStatus } from '../src/types/moderation.js';
 import { requireLivePermission } from './authorization.js';
-import { legacyModeration, writeModeration } from './moderation-storage.js';
+import { legacyModeration, writeModeration, legacyJobStatusSQL, legacyTourStatusSQL, legacyPropertyStatusSQL } from './moderation-storage.js';
 import { loadState, none, where, stableJSON } from './relational-store.js';
 import { tables } from './relational-schema.js';
 import { publicationIssues } from '../src/utils/properties.js';
@@ -44,9 +44,9 @@ async function item(tx: Transaction, module: ContentModule, id: string, language
     const images = (module === 'service' ? [row.cover_image, ...JSON.parse(String(row.gallery_json))] : module === 'article' ? [row.featuredImage] : Array.isArray(row.photos) ? row.photos : []).filter((v: unknown): v is string => typeof v === 'string' && (/^(https:\/\/|\/api\/app\?media=)/.test(v))).slice(0, 8);
     return { module, id, title, status: meta?.status as ModerationStatus ?? legacyModeration(module, row), version: Number(meta?.version ?? 0), contentVersion: createHash('sha256').update(stableJSON(row)).digest('hex'), summary: summary.slice(0, 10000), images, history, historyTotal: Number((await tx.execute({ sql: 'SELECT COUNT(*) AS n FROM moderation_events WHERE module=? AND content_id=?', args: [module, id] })).rows[0].n) };
 }
-const catalog = `SELECT kind AS module,id,COALESCE(slug,'')||' '||COALESCE(city,'')||' '||COALESCE((SELECT group_concat(value,' ') FROM property_translations t WHERE t.kind=properties.kind AND t.property_id=properties.id),'') AS searchable,CASE WHEN listing_status='archived' THEN 'archived' WHEN (kind='hostel' AND is_published=1) OR (kind='rental' AND listing_status='published') THEN 'published' ELSE 'draft' END AS legacy FROM properties
- UNION ALL SELECT 'job',j.id,title||' '||company,CASE WHEN r.state='draft' THEN 'draft' WHEN r.state='rejected' THEN 'rejected' WHEN approved=1 THEN 'published' ELSE 'pending_review' END FROM job_postings j LEFT JOIN recruitment_jobs r ON r.job_id=j.id
- UNION ALL SELECT 'tour',id,title||' '||organizer,CASE WHEN published=0 THEN 'draft' WHEN approved=0 THEN 'pending_review' WHEN published=1 AND hidden=0 THEN 'published' ELSE 'draft' END FROM tour_listings
+const catalog = `SELECT kind AS module,id,COALESCE(slug,'')||' '||COALESCE(city,'')||' '||COALESCE((SELECT group_concat(value,' ') FROM property_translations t WHERE t.kind=properties.kind AND t.property_id=properties.id),'') AS searchable,${legacyPropertyStatusSQL('properties')} AS legacy FROM properties
+ UNION ALL SELECT 'job',j.id,title||' '||company,${legacyJobStatusSQL('j','r.state')} FROM job_postings j LEFT JOIN recruitment_jobs r ON r.job_id=j.id
+ UNION ALL SELECT 'tour',id,title||' '||organizer,${legacyTourStatusSQL('tour_listings')} FROM tour_listings
  UNION ALL SELECT 'service',id,title_json||' '||city,CASE WHEN is_active=1 THEN 'published' ELSE 'draft' END FROM service_listings
  UNION ALL SELECT 'article',id,title,CASE WHEN status='published' THEN 'published' ELSE 'draft' END FROM articles
  UNION ALL SELECT 'review',id,comment,CASE WHEN status='approved' THEN 'published' WHEN status='rejected' THEN 'rejected' ELSE 'pending_review' END FROM reviews`;

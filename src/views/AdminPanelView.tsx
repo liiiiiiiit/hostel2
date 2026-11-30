@@ -157,9 +157,9 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
     (i) => i.status === "pending_review",
   );
   const isCentral=(id:string)=>['overview','records','health','cases'].includes(id)||!!moduleNav[id];
-  const go = (id: string) => {
+  const go = (id: string, target?:{module:AdminModule;id:string}) => {
     if(actionLock.current)return;
-    const show=()=>{if(moduleNav[id]){setRegistryModule(moduleNav[id]);setSection('records');}else setSection(id as Section);setShowForm(false);setFeedback(null);};
+    const show=()=>{if(moduleNav[id]){setRegistryModule(moduleNav[id]);setSection('records');}else setSection(id as Section);if(id==='cases')setCaseTarget(target);setShowForm(false);setFeedback(null);};
     const mode=isCentral(id)?'shell':'legacy';
     if(appStore.getAdminMode()===mode){show();return;}
     actionLock.current=true;setBusy(true);
@@ -500,9 +500,9 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
           </div>
         )}
         {section === "overview" && <CentralAdminOverview onRecords={module=>{setRegistryModule(module);go('records');}} onSection={go}/>}
-        {section === "records" && <CentralAdminRecords key={registryModule} initialModule={registryModule} onModuleChange={setRegistryModule} onWorkspace={go} onCase={(module,id)=>{setCaseTarget({module,id});go('cases');}}/>}
+        {section === "records" && <CentralAdminRecords key={registryModule} initialModule={registryModule} onModuleChange={setRegistryModule} onWorkspace={go} onCase={(module,id)=>go('cases',{module,id})}/>}
         {section === "health" && <CentralAdminHealth/>}
-        {section === "cases" && <CentralAdminCases target={caseTarget}/>}
+        {section === "cases" && <CentralAdminCases key={caseTarget?caseTarget.module+':'+caseTarget.id:'all-cases'} target={caseTarget}/>}
         {section === "settings" && <PlatformSettings/>}
         {section === "bookings" && (
           <>

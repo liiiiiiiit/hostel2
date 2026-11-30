@@ -23,6 +23,7 @@ import { exportSnapshot, restoreSnapshot } from './backups.js';
 import { createVerifiedBackup, verifyBackup, snapshotFingerprint } from './backup-files.js';
 import { recruitmentText } from '../src/i18n/recruitment.js';
 import type { User } from '../src/types/index.js';
+import {addCalendarDays,yerevanToday} from '../src/utils/dates.js';
 async function fixture(t: TestContext) {
     const root = await mkdtemp('/tmp/yh-seeker-'), env = { ...process.env };
     Object.assign(process.env, { APP_ENV: 'testing', NODE_ENV: 'test', DATABASE_URL: 'file:' + root + '/db.sqlite', MEDIA_STORAGE: 'local', MEDIA_DIRECTORY: root + '/uploads', BACKUP_DIRECTORY: root + '/backups', BACKUP_ENCRYPTION_KEY: randomBytes(32).toString('base64'), PERSISTENT_STORAGE_MODE: '', REQUIRE_MIGRATION_BACKUP: '', DEMO_TOOLS_ENABLED: 'false', NOTIFICATION_DELIVERY: 'disabled', RESEND_API_KEY: '', NOTIFICATION_FROM: '', TELEGRAM_BOT_TOKEN: '', GEMINI_API_KEY: '', BLOB_READ_WRITE_TOKEN: '', APP_URL: 'http://127.0.0.1' });
@@ -144,6 +145,40 @@ test('every supported transition is enforced natively; illegal transitions and e
     const job = await f.job(), target = await detail(f, 'job', job.id);
     await assert.rejects(() => f.db.sqlTransaction(tx => moderateContent(tx, f.adminUser, { targets: [{ module: 'job', id: job.id, version: target.version, contentVersion: target.contentVersion }], status: 'suspended', note: '', confirmed: true })));
     assert.equal((await detail(f, 'job', job.id)).status, 'published');
+});
+
+test('QA21: all seven content types enforce all 64 moderation state pairs with atomic history', async t=>{
+ const f=await fixture(t),seed=await seedAll(f);
+ let allowed=0,rejected=0;
+ for(const module of contentModules){const id=seed.ids[module];let moduleAllowed=0,moduleRejected=0;
+  for(const from of moderationStates)for(const to of moderationStates){
+   // Controlled synthetic starting state, independent of previous pair. Exercise the real administrator decision transaction.
+   await f.db.client.execute({sql:'INSERT INTO content_moderation(module,content_id,status,version,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(module,content_id) DO UPDATE SET status=excluded.status,version=content_moderation.version+1',args:[module,id,from,new Date().toISOString()]});
+   const before=await detail(f,module,id);
+   if(moderationTransitions[from].includes(to)){
+    await decide(f,module,id,to);const after=await detail(f,module,id);assert.equal(after.status,to,`${module} ${from} -> ${to}`);assert.equal(after.version,before.version+1);assert.equal(after.historyTotal,before.historyTotal+1);moduleAllowed++;
+   }else{
+    await assert.rejects(()=>decide(f,module,id,to),`${module} ${from} -> ${to}`);const after=await detail(f,module,id);assert.equal(after.version,before.version);assert.equal(after.status,from);assert.equal(after.historyTotal,before.historyTotal);moduleRejected++;
+   }
+  }
+  assert.equal(moduleAllowed,39);assert.equal(moduleRejected,25);allowed+=moduleAllowed;rejected+=moduleRejected;
+ }
+ assert.equal(allowed,273);assert.equal(rejected,175);
+ assert.equal((await f.db.client.execute('PRAGMA integrity_check')).rows[0].integrity_check,'ok');assert.deepEqual((await f.db.client.execute('PRAGMA foreign_key_check')).rows,[]);
+});
+
+test('QA21: mixed content archival preserves historical reservation, application and tour booking rows',async t=>{
+ const f=await fixture(t),seed=await seedAll(f),guest=f.client(),date=addCalendarDays(yerevanToday(),2),pub=await f.db.publicState(),h=pub.hostels.find(x=>x.id===seed.hostel.id)!;
+ const reservation=await guest.action('createBooking',[{hostelId:h.id,roomTypeId:h.roomTypes[0].id,expectedHostelUpdatedAt:h.updatedAt,acceptedTerms:true,idempotencyKey:randomUUID(),guestName:'Synthetic QA21 guest',guestContact:'guest@example.test',contactType:'email',checkIn:date,checkOut:addCalendarDays(date,1),quantity:1,guestsCount:1}]);assert.equal(reservation.data.success,true,reservation.data.error);
+ const application=await guest.action('applyForJob',[f.input(seed.job.id)]);assert.equal(application.data.success,true,application.data.error);
+ const tour=await guest.action('bookTour',[{requestId:randomUUID(),tourId:seed.tour.id,tourVersion:1,name:'Synthetic QA21 passenger',contact:'passenger@example.test',travelDate:date,guests:1,notes:''}]);assert.equal(tour.data.success,true,tour.data.error);
+ const tables=['bookings','job_applications','tour_bookings'],before=await Promise.all(tables.map(async table=>(await f.db.client.execute('SELECT * FROM '+table)).rows));assert.deepEqual(before.map(x=>x.length),[1,1,1]);
+ const targets=[];for(const module of ['hostel','job','tour'] as const){const m=await detail(f,module,seed.ids[module]);targets.push({module,id:m.id,version:m.version,contentVersion:m.contentVersion});}
+ await f.db.sqlTransaction(tx=>moderateContent(tx,f.adminUser,{targets,status:'archived',note:'QA21 synthetic archive',confirmed:true}));
+ for(const [i,table] of tables.entries())assert.deepEqual((await f.db.client.execute('SELECT * FROM '+table)).rows,before[i]);
+ for(const module of ['hostel','job','tour'] as const){assert.equal((await detail(f,module,seed.ids[module])).status,'archived');await decide(f,module,seed.ids[module],'pending_review');assert.equal((await detail(f,module,seed.ids[module])).status,'pending_review');}
+ const after=await f.db.publicState();assert(!after.hostels.some(x=>x.id===h.id));assert(!after.jobs?.some(x=>x.id===seed.job.id));assert(!after.tours?.some(x=>x.id===seed.tour.id));
+ assert.deepEqual((await f.db.client.execute('PRAGMA foreign_key_check')).rows,[]);
 });
 test('guest/traveler/provider/expired/disabled sessions cannot moderate or read the administrative queue', async (t) => {
     const f = await fixture(t), owner = await employer(f), traveler = await f.traveler(), job = await publish(f, owner), target = await detail(f, 'job', job.id);
