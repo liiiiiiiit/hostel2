@@ -1,0 +1,7 @@
+# Four-language localization and appearance
+
+Persian/English/Russian/Armenian dictionaries, LanguageContext and startup/theme tests reviewed. Persian is initial fallback, locale path and local preference govern selection, fa RTL and other languages LTR. Existing native dictionary-key parity and theme startup tests pass; existing content model preserves real article translations only, missing translations unavailable rather than invented. Domain tests preserve locale-specific dates (Yerevan) and AMD amounts.
+
+Translator now reuses the existing localized language-name mapping for select options (including auto), localized swap label and category filter names. Phrase source matches selected UI language; Armenian UI pairs Armenian with existing Persian rather than pretending to translate missing content. Existing notes are displayed verbatim and direction is automatic. No fabricated business-content translations.
+
+Observed browser PASS: four locale direction and label checks; language toggle while translator input is present; light/dark preference reload; helper text contrast; native live status; long text/Unicode across viewport widths. All four Chromium responsive jobs (831 states each), focused Chromium and Firefox (80 each), WebKit iPad, and existing browser header/theme/admin suites passed in [CI](https://github.com/liiiiiiiit/hostel2/actions/runs/46492695300). Exhaustive professional linguist translation review and physical-device rendering not performed; remaining mixed-language user-entered text is intentionally preserved.

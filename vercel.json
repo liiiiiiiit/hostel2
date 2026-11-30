@@ -32,7 +32,8 @@
       "codex/qa-task-18-recruitment-20261130": false,
       "codex/qa-task-19-tours-20261130": false,
       "codex/qa-task-20-services-20261130": false,
-      "codex/qa-task-21-central-admin-20261130": false
+      "codex/qa-task-21-central-admin-20261130": false,
+      "codex/qa-task-22-frontend-20261130": false
     }
   },
   "rewrites": [

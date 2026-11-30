@@ -27,7 +27,7 @@ const results = [], pageErrors = [];
 const viewports = [
   { width: 320, height: 740 }, { width: 360, height: 800 }, { width: 390, height: 844 },
   { width: 430, height: 932 }, { width: 640, height: 800 }, { width: 768, height: 1024 }, { width: 820, height: 1180 },
-  { width: 980, height: 900 }, { width: 1024, height: 768 }, { width: 1280, height: 800 }, { width: 1366, height: 900 }, { width: 1440, height: 900 },
+  { width: 980, height: 900 }, { width: 1024, height: 768 }, { width: 1280, height: 800 }, { width: 1366, height: 900 }, { width: 1440, height: 900 }, { width: 1920,height:1080 },
 ];
 const headers = { 'X-Requested-With': 'YerevanHub' };
 async function action(context, name, args) {
@@ -115,7 +115,7 @@ try {
   await action(traveler, 'login', ['traveler@example.com', 'Traveler@2026']);
   const routes = [['home', ''], ['hostels', 'hostels'], ['hostel', `hostels/${hostel.slug || hostel.id}`],
     ['rentals', 'rentals'], ['rental', `rentals/${rental.slug || rental.id}`], ['guides', 'guides'],
-    ['translator', 'translator'], ['recommendations', 'recommendations'], ['contact', 'contact']];
+    ['translator', 'translator'], ['recommendations', 'recommendations'], ['contact', 'contact'], ['jobs','jobs'],['tours','tours'],['services','services'],['about','about'],['rules','rules'],['privacy','privacy']];
   const languages = process.env.RESPONSIVE_LANGUAGES?.split(',') || ['fa', 'en', 'ru', 'hy'];
   assert.ok(languages.every(language => ['fa', 'en', 'ru', 'hy'].includes(language)), 'Unsupported audit language');
   for (const language of languages) {

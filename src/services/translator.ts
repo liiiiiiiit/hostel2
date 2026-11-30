@@ -147,8 +147,13 @@ export async function translateText(
     }
   }
 
-  const response = await fetch('/api/app', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Requested-With':'YerevanHub','X-App-Language':uiLang},body:JSON.stringify({action:'translateText',args:[clean,effectiveSource,targetLang]})});
-  const data=await response.json();
-  if(!response.ok||!data.success||!data.translation?.text)throw new Error(data.error||'Translation unavailable');
+  const unavailable={fa:'ارتباط با سرویس ترجمه برقرار نشد؛ دوباره تلاش کنید یا از عبارت‌های آماده استفاده کنید.',en:'Translation service unavailable. Retry or use the offline phrasebook.',ru:'Сервис перевода недоступен. Повторите попытку или используйте разговорник.',hy:'Թարգմանության ծառայությունն անհասանելի է։ Կրկին փորձեք կամ օգտվեք զրուցարանից։'}[uiLang];
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  let response:Response,data:any;
+  try{
+    response=await fetch('/api/app',{method:'POST',credentials:'same-origin',signal:controller.signal,headers:{'Content-Type':'application/json','X-Requested-With':'YerevanHub','X-App-Language':uiLang},body:JSON.stringify({action:'translateText',args:[clean,effectiveSource,targetLang]})});
+    data=await response.json();
+  }catch{throw new Error(unavailable);}finally{clearTimeout(timeout);}
+  if(!response.ok||!data?.success||typeof data.translation?.text!=='string'||!data.translation.text.trim())throw new Error(typeof data?.error==='string'&&data.error.trim()?data.error:unavailable);
   return data.translation as TranslationResult;
 }
