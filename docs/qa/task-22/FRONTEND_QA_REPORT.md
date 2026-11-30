@@ -1,6 +1,6 @@
 # TASK 22 — Frontend, accessibility, localization and SEO QA
 
-Date: 2026-11-30 (Asia/Yerevan). Native/API PASS; browser CI pending. Base `codex/qa-task-21-central-admin-20261130`, `6ed260bd65b32aa71d627443c87b587464659876`; local tested code `5019df91d7413065b8214d1a9f2eb8e7966683d4`, remote code `e22510cae9b4b49310e24d0a63046b4718664523`, identical tree `30eda9efa19dd069bda8407c6d2ea1e6f1aa6680`. Branch `codex/qa-task-22-frontend-20261130`; standalone MASTER file not present, applied explicit task and prior isolation conventions. All tests synthetic, no VPS or production/staging mutation, no stack/schema change.
+Date: 2026-11-30 (Asia/Yerevan). Native/API and all seven browser CI jobs PASS. Base `codex/qa-task-21-central-admin-20261130`, `6ed260bd65b32aa71d627443c87b587464659876`; local tested code `5019df91d7413065b8214d1a9f2eb8e7966683d4`, remote code `e22510cae9b4b49310e24d0a63046b4718664523`, identical tree `30eda9efa19dd069bda8407c6d2ea1e6f1aa6680`. Branch `codex/qa-task-22-frontend-20261130`; standalone MASTER file not present, applied explicit task and prior isolation conventions. All tests synthetic, no VPS or production/staging mutation, no stack/schema change.
 
 ## Inventory and coverage
 
@@ -22,4 +22,17 @@ Date: 2026-11-30 (Asia/Yerevan). Native/API PASS; browser CI pending. Base `code
 
 ## Local execution
 
-4 new tests/324 total native tests PASS (0 fail/skip); TypeScript, Vite build, production-mode HTML/assets check, isolation 10/10, disposable database migration/check (all flags, integrity ok, FK=0). Chromium executable unavailable locally; CI adds independent Firefox and focused Chromium checks, extended broad Chromium matrix including 1920 px, and existing WebKit iPad. Browser acceptance requires actual observed CI outcome; see companion reports. No claim of physical-device testing or whole-site WCAG certification.
+4 new tests/324 total native tests PASS (0 fail/skip); TypeScript, Vite build, production-mode HTML/assets check, isolation 10/10, disposable database migration/check (all flags, integrity ok, FK=0). Chromium executable unavailable locally; actual Chromium, Firefox and WebKit executed successfully on GitHub Actions. No claim of physical-device testing or whole-site WCAG certification.
+
+## Observed CI evidence
+
+Tested remote revision `1bca94a5c8372d83aaf0cce81b8758f2a651d1ff` (subsequent evidence-only documentation/screenshots do not alter product code). [Draft PR #26](https://github.com/liiiiiiiit/hostel2/pull/26).
+
+| Workflow | Observed result |
+|---|---|
+| [Browser and responsive audit](https://github.com/liiiiiiiit/hostel2/actions/runs/46492695300) | 7/7 jobs PASS: Chromium main, Firefox focused, four responsive language jobs, WebKit iPad. Broad matrix 3,324 states; focused 80+80; iPad 200 layouts/40 flows. |
+| [Persistence and recovery](https://github.com/liiiiiiiit/hostel2/actions/runs/46492695355) | PASS, 17 native checks and WAL-safe relocation, login/session/media after rebuild and restart, encrypted backup/recovery. |
+| [Release readiness measurements](https://github.com/liiiiiiiit/hostel2/actions/runs/46492695189) | PASS, production-mode CSP/actual scripts, four-language metadata, hashed assets, auth dialog/private metadata and health. |
+| [Staging isolation](https://github.com/liiiiiiiit/hostel2/actions/runs/46492695385) | PASS actual isolated HTTPS proxy/server, synthetic ecosystem, restart/recovery; five-role dashboard variants 40, RBAC editor 24, job seeker 112, employer 288, moderation 72, central admin 432, service provider 432, rental owner 288. All 37 central admin menu entries and 25 registries. |
+
+Chromium logs also confirm existing admin/provider/restart workflows, 176 service directory/detail layouts, retry/unpublication, 112 header layouts, touch menu at 980px, and all six hero slides at 125% text in four languages including keyboard/swipe/reduced motion and CTA routes. See the matrix and screenshot index for scope and evidence. Limited coverage of all private routes outside their existing workflows remains; not equivalent to exhaustive manual acceptance of every possible interaction.
