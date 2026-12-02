@@ -31,7 +31,7 @@ df -h /opt /var/lib
 df -i /opt /var/lib
 sudo ss -ltnp
 sudo nginx -t
-sudo nginx -T 2>/dev/null | grep -E '^[[:space:]]*(server_name|listen|proxy_pass|ssl_certificate)[[:space:]]' | sed -E 's#(https?://)[^/[:space:]@]+:[^/[:space:]@]+@#\1[REDACTED]@#g'
+sudo nginx -T 2>/dev/null | grep -E '^[[:space:]]*server_name[[:space:]]+((www\.)?yerevanhub\.ir|test\.yerevanhub\.ir)([[:space:];]|$)|^[[:space:]]*proxy_pass[[:space:]]+http://127\.0\.0\.1:300[12][[:space:]]*;'
 if command -v ufw >/dev/null; then sudo ufw status; fi
 sudo systemctl is-active hostel2-staging-egress.service
 curl -fsS --max-time 5 http://127.0.0.1:3001/api/health
@@ -55,8 +55,8 @@ node --input-type=module -e '
 import {parse} from "dotenv"; import {readFileSync,statSync} from "node:fs";
 const e=parse(readFileSync("/opt/hostel2/config/production.env"));
 for(const k of ["APP_ENV","NODE_ENV","PORT","HOST","TRUST_PROXY","MEDIA_STORAGE","DEMO_MODE","DEMO_TOOLS_ENABLED","NOTIFICATION_DELIVERY","REQUIRE_MIGRATION_BACKUP","PERSISTENT_STORAGE_MODE","BACKUP_RETENTION_DAYS"]) console.log(k+"="+(e[k]??"(unset)"));
-const d=e.DATABASE_URL??""; const paths=[d.startsWith("file:/")?d.slice(5):"",e.MEDIA_DIRECTORY,e.BACKUP_DIRECTORY];
-console.log("DATABASE_URL="+(d.startsWith("file:/")?d:"(nonlocal or unset; redacted)"));
+const d=e.DATABASE_URL??"", local=d.startsWith("file:/")&&!/[?#%]/.test(d); const paths=[local?d.slice(5):"",e.MEDIA_DIRECTORY,e.BACKUP_DIRECTORY];
+console.log("DATABASE_URL="+(local?d:"(nonlocal or unset; redacted)"));
 for(const p of paths.filter(Boolean)){try{const s=statSync(p);console.log(p,"mode="+(s.mode&0o777).toString(8),"uid="+s.uid,"bytes="+s.size);}catch{console.log(p,"missing or inaccessible");}}
 for(const k of ["BACKUP_ENCRYPTION_KEY","ADMIN_PASSWORD","RESEND_API_KEY","TELEGRAM_BOT_TOKEN","GEMINI_API_KEY"]) console.log(k+" configured="+Boolean(e[k]));
 '
