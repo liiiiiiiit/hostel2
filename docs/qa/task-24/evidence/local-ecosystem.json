@@ -1,0 +1,285 @@
+{
+  "requested": {
+    "managers": 10,
+    "hostels": 20,
+    "roomTypes": 80,
+    "travelers": 200,
+    "rentals": 100,
+    "rentalInquiries": 100,
+    "employers": 30,
+    "applicants": 200,
+    "jobs": 100,
+    "jobApplications": 300,
+    "tourProviders": 20,
+    "tours": 50,
+    "tourBookings": 150,
+    "services": 100,
+    "serviceRequests": 150,
+    "reservations": 300,
+    "articles": 50,
+    "reviews": 100,
+    "coupons": 20
+  },
+  "seed": {
+    "counts": {
+      "managers": 10,
+      "hostels": 20,
+      "roomTypes": 80,
+      "travelers": 200,
+      "rentals": 100,
+      "rentalInquiries": 100,
+      "employers": 30,
+      "applicants": 200,
+      "jobs": 100,
+      "jobApplications": 300,
+      "tourProviders": 20,
+      "tours": 50,
+      "tourBookings": 150,
+      "services": 100,
+      "serviceRequests": 150,
+      "reservations": 300,
+      "articles": 50,
+      "reviews": 100,
+      "coupons": 20
+    },
+    "trackedRecords": 13517,
+    "physicalInventory": 320,
+    "replayImported": false,
+    "validated": true
+  },
+  "initialSchema": {
+    "schemaReady": true,
+    "versions": [
+      1,
+      2,
+      3
+    ],
+    "foreignKeyViolations": 0,
+    "integrity": [
+      "ok"
+    ],
+    "missingTables": [],
+    "missingIndexes": [],
+    "indexes": 90,
+    "readiness": {
+      "releaseReadiness": true,
+      "centralAdmin": true,
+      "serviceProviders": true,
+      "rentalOwners": true,
+      "moderation": true,
+      "recruitment": true,
+      "jobSeekers": true,
+      "authorization": true,
+      "mediaCleanup": true
+    },
+    "providerOrphans": {
+      "jobsWithoutOwner": 0,
+      "toursWithoutOwner": 0,
+      "applicationsWithoutJob": 0,
+      "bookingsWithoutTour": 0,
+      "profilesWithoutUser": 0
+    }
+  },
+  "before": {
+    "users": 261,
+    "user_credentials": 261,
+    "properties": 128,
+    "room_types": 86,
+    "bookings": 300,
+    "rental_inquiries": 100,
+    "job_postings": 100,
+    "job_applications": 300,
+    "tour_listings": 50,
+    "tour_bookings": 150,
+    "service_listings": 100,
+    "service_requests": 150,
+    "reviews": 100,
+    "coupons": 23,
+    "articles": 58,
+    "media_assets": 1,
+    "job_seeker_documents": 3,
+    "demo_records": 13517,
+    "job_seeker_profiles": 200,
+    "rental_owner_accounts": 10,
+    "service_provider_accounts": 5,
+    "finance_entries": 0,
+    "outbox": 0
+  },
+  "migrations": {
+    "repeatRuns": 2,
+    "versions": [
+      1,
+      2,
+      3
+    ],
+    "unchangedFingerprint": true,
+    "newerSchemaRejectExit": 1,
+    "newerSchemaUnchanged": true
+  },
+  "expandedAccounts": {
+    "admins": 2,
+    "rentalOwners": 50,
+    "serviceProviders": 30,
+    "jobSeekerProfiles": 200,
+    "extraCapabilityGrants": 65,
+    "method": "validated generator plus actual admin API grants"
+  },
+  "travelerStay": {
+    "couponApplied": true,
+    "duplicateRetry": true,
+    "multiHostelManager": true,
+    "capacityDecreased": true,
+    "changeAcceptedAndApplied": true,
+    "physicalUnitAssigned": true,
+    "checkInOut": true,
+    "financialEntryOnce": true,
+    "earlyReviewRejected": true,
+    "historicalReviewPublished": true,
+    "sameStayReview": "deferred until agreed checkout date"
+  },
+  "marketplaceTransitions": {
+    "rental": "coordinating",
+    "application": "accepted after interview proposal",
+    "tour": "confirmed",
+    "service": "contacted",
+    "ownerConsent": true,
+    "providerConsent": true,
+    "providerSessions": true
+  },
+  "api": {
+    "created": [
+      "traveler",
+      "hostel booking",
+      "rental inquiry",
+      "job application",
+      "tour booking",
+      "service request"
+    ],
+    "changed": [
+      "multilingual profile",
+      "saved hostel"
+    ],
+    "identicalIdempotentReceipts": 3,
+    "refreshEquivalentHTTP": true,
+    "logoutAndIndependentLogin": true
+  },
+  "restart": {
+    "webProcess": true,
+    "workerInvocations": 2,
+    "workerAndWebConcurrent": true,
+    "frontendRebuild": true,
+    "persistentSession": true
+  },
+  "updated": {
+    "users": 263,
+    "user_credentials": 263,
+    "properties": 128,
+    "room_types": 86,
+    "bookings": 301,
+    "rental_inquiries": 101,
+    "job_postings": 100,
+    "job_applications": 301,
+    "tour_listings": 50,
+    "tour_bookings": 151,
+    "service_listings": 100,
+    "service_requests": 151,
+    "reviews": 100,
+    "coupons": 23,
+    "articles": 58,
+    "media_assets": 1,
+    "job_seeker_documents": 3,
+    "demo_records": 13517,
+    "job_seeker_profiles": 200,
+    "rental_owner_accounts": 50,
+    "service_provider_accounts": 30,
+    "finance_entries": 1,
+    "outbox": 15
+  },
+  "sourceSchema": {
+    "schemaReady": true,
+    "versions": [
+      1,
+      2,
+      3
+    ],
+    "foreignKeyViolations": 0,
+    "integrity": [
+      "ok"
+    ],
+    "missingTables": [],
+    "missingIndexes": [],
+    "indexes": 90,
+    "readiness": {
+      "releaseReadiness": true,
+      "centralAdmin": true,
+      "serviceProviders": true,
+      "rentalOwners": true,
+      "moderation": true,
+      "recruitment": true,
+      "jobSeekers": true,
+      "authorization": true,
+      "mediaCleanup": true
+    },
+    "providerOrphans": {
+      "jobsWithoutOwner": 0,
+      "toursWithoutOwner": 0,
+      "applicationsWithoutJob": 0,
+      "bookingsWithoutTour": 0,
+      "profilesWithoutUser": 0
+    }
+  },
+  "restoreSchema": {
+    "schemaReady": true,
+    "versions": [
+      1,
+      2,
+      3
+    ],
+    "foreignKeyViolations": 0,
+    "integrity": [
+      "ok"
+    ],
+    "missingTables": [],
+    "missingIndexes": [],
+    "indexes": 90,
+    "readiness": {
+      "releaseReadiness": true,
+      "centralAdmin": true,
+      "serviceProviders": true,
+      "rentalOwners": true,
+      "moderation": true,
+      "recruitment": true,
+      "jobSeekers": true,
+      "authorization": true,
+      "mediaCleanup": true
+    },
+    "providerOrphans": {
+      "jobsWithoutOwner": 0,
+      "toursWithoutOwner": 0,
+      "applicationsWithoutJob": 0,
+      "bookingsWithoutTour": 0,
+      "profilesWithoutUser": 0
+    }
+  },
+  "backup": {
+    "tables": 84,
+    "rows": 26489,
+    "mediaAssets": 1,
+    "extraFiles": 1,
+    "archiveBytes": 7773290,
+    "privateMode": "0600",
+    "verifiedChecksum": true,
+    "encryptedProfileNotVisible": true,
+    "sourceRestoreFingerprintEqual": true,
+    "corruptedVerificationExit": 1
+  },
+  "recoveredApp": {
+    "login": true,
+    "profileUnicode": true,
+    "savedPlace": true,
+    "fiveBusinessRecords": true,
+    "assetByteChecksumEqual": true,
+    "extraMediaEqual": true
+  },
+  "durationMs": 40760
+}

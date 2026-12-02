@@ -1,0 +1,74 @@
+{
+  "automatedChecksPassed": false,
+  "productionApproved": false,
+  "checks": [
+    {
+      "name": "explicit_production_environment",
+      "status": "fail"
+    },
+    {
+      "name": "https_canonical_origin",
+      "status": "fail"
+    },
+    {
+      "name": "secure_sessions",
+      "status": "pass"
+    },
+    {
+      "name": "demo_disabled",
+      "status": "pass"
+    },
+    {
+      "name": "migration_backup_guard",
+      "status": "fail"
+    },
+    {
+      "name": "backup_key_configured",
+      "status": "fail"
+    },
+    {
+      "name": "loopback_reverse_proxy",
+      "status": "fail"
+    },
+    {
+      "name": "environment_identity",
+      "status": "fail"
+    },
+    {
+      "name": "no_imported_demo_batches",
+      "status": "pass"
+    },
+    {
+      "name": "no_published_sample_properties",
+      "status": "pass"
+    },
+    {
+      "name": "release_schema",
+      "status": "pass"
+    },
+    {
+      "name": "database_quick_check",
+      "status": "pass"
+    },
+    {
+      "name": "foreign_key_integrity",
+      "status": "pass"
+    },
+    {
+      "name": "administrator_mfa_or_reviewed_compensating_control",
+      "status": "manual"
+    },
+    {
+      "name": "verified_backup_and_separate_target_restore",
+      "status": "manual"
+    },
+    {
+      "name": "owner_release_approval",
+      "status": "manual"
+    },
+    {
+      "name": "vps_tls_firewall_worker_and_monitoring",
+      "status": "manual"
+    }
+  ]
+}

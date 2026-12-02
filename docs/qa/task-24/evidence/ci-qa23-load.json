@@ -1,0 +1,981 @@
+{
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "cpuModel": "Intel(R) Xeon(R) 6975P-C",
+    "reportedCpus": 4,
+    "totalMemoryBytes": 16463388672,
+    "driver": "loopback HTTP, real built server, closed-loop, no WAN/TLS",
+    "thresholds": {
+      "p95Ms": 2000,
+      "errorRate": 0.01,
+      "peakRssKiB": 1000000,
+      "minFreeMemoryBytes": 1000000000,
+      "requestTimeoutMs": 8000
+    },
+    "maxRequestsPerStage": 120
+  },
+  "datasets": [
+    {
+      "config": {
+        "hostels": 10,
+        "rentals": 20,
+        "users": 100,
+        "listings": 10
+      },
+      "storageBefore": {
+        "dbBytes": 8192,
+        "walBytes": 2323712,
+        "shmBytes": 32768
+      },
+      "sql": {
+        "recent": {
+          "n": 30,
+          "p50Ms": 0.06,
+          "p95Ms": 0.09,
+          "p99Ms": 0.27,
+          "plan": [
+            "SCAN users USING INDEX users_admin_recent"
+          ]
+        },
+        "contains": {
+          "n": 30,
+          "p50Ms": 0.02,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "plan": [
+            "SCAN users"
+          ]
+        },
+        "occupancy": {
+          "n": 30,
+          "p50Ms": 0.02,
+          "p95Ms": 0.03,
+          "p99Ms": 0.06,
+          "plan": [
+            "SEARCH bookings USING INDEX bookings_inventory (hostel_id=? AND room_type_id=? AND status=? AND check_out>?)"
+          ]
+        }
+      },
+      "projection": [
+        {
+          "elapsedMs": 10.82,
+          "rentalOwnerQueries": 1,
+          "rentalOwnerQueryMs": 0.09
+        },
+        {
+          "elapsedMs": 12.59,
+          "rentalOwnerQueries": 1,
+          "rentalOwnerQueryMs": 0.09
+        },
+        {
+          "elapsedMs": 10.69,
+          "rentalOwnerQueries": 1,
+          "rentalOwnerQueryMs": 0.09
+        },
+        {
+          "elapsedMs": 10.61,
+          "rentalOwnerQueries": 1,
+          "rentalOwnerQueryMs": 0.1
+        },
+        {
+          "elapsedMs": 11.22,
+          "rentalOwnerQueries": 1,
+          "rentalOwnerQueryMs": 0.09
+        }
+      ],
+      "stages": [
+        {
+          "concurrency": 1,
+          "requests": 30,
+          "elapsedMs": 300.76,
+          "rps": 99.75,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 30,
+          "p50Ms": 12.15,
+          "p95Ms": 26.45,
+          "p99Ms": 26.99,
+          "payloadBytes": 1335315,
+          "cpuTicks": 32,
+          "resources": {
+            "cpuTicks": 143,
+            "rssKiB": 225200,
+            "peakRssKiB": 225220
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 3,
+              "p50Ms": 12.15,
+              "p95Ms": 15.05,
+              "p99Ms": 15.05,
+              "bytes": 7586
+            },
+            "catalogue": {
+              "n": 3,
+              "p50Ms": 26.45,
+              "p95Ms": 26.99,
+              "p99Ms": 26.99,
+              "bytes": 396381
+            },
+            "hostels": {
+              "n": 3,
+              "p50Ms": 13.32,
+              "p95Ms": 14.21,
+              "p99Ms": 14.21,
+              "bytes": 5816
+            },
+            "rentals": {
+              "n": 3,
+              "p50Ms": 12.89,
+              "p95Ms": 15.03,
+              "p99Ms": 15.03,
+              "bytes": 6716
+            },
+            "jobs": {
+              "n": 3,
+              "p50Ms": 12.73,
+              "p95Ms": 13.29,
+              "p99Ms": 13.29,
+              "bytes": 5477
+            },
+            "tours": {
+              "n": 3,
+              "p50Ms": 13.48,
+              "p95Ms": 14.44,
+              "p99Ms": 14.44,
+              "bytes": 5517
+            },
+            "services": {
+              "n": 3,
+              "p50Ms": 1.89,
+              "p95Ms": 2.08,
+              "p99Ms": 2.08,
+              "bytes": 13565
+            },
+            "dashboard": {
+              "n": 3,
+              "p50Ms": 2.72,
+              "p95Ms": 2.86,
+              "p99Ms": 2.86,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 3,
+              "p50Ms": 2.2,
+              "p95Ms": 2.28,
+              "p99Ms": 2.28,
+              "bytes": 2845
+            },
+            "adminSearch": {
+              "n": 3,
+              "p50Ms": 2.29,
+              "p95Ms": 2.42,
+              "p99Ms": 2.42,
+              "bytes": 221
+            }
+          }
+        },
+        {
+          "concurrency": 10,
+          "requests": 30,
+          "elapsedMs": 263.02,
+          "rps": 114.06,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 30,
+          "p50Ms": 86,
+          "p95Ms": 169.14,
+          "p99Ms": 238.37,
+          "payloadBytes": 1335315,
+          "cpuTicks": 30,
+          "resources": {
+            "cpuTicks": 173,
+            "rssKiB": 239756,
+            "peakRssKiB": 240020
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 3,
+              "p50Ms": 103.86,
+              "p95Ms": 238.37,
+              "p99Ms": 238.37,
+              "bytes": 7586
+            },
+            "catalogue": {
+              "n": 3,
+              "p50Ms": 25.9,
+              "p95Ms": 28.08,
+              "p99Ms": 28.08,
+              "bytes": 396381
+            },
+            "hostels": {
+              "n": 3,
+              "p50Ms": 99.56,
+              "p95Ms": 156.92,
+              "p99Ms": 156.92,
+              "bytes": 5816
+            },
+            "rentals": {
+              "n": 3,
+              "p50Ms": 98.19,
+              "p95Ms": 168.77,
+              "p99Ms": 168.77,
+              "bytes": 6716
+            },
+            "jobs": {
+              "n": 3,
+              "p50Ms": 118.56,
+              "p95Ms": 169.14,
+              "p99Ms": 169.14,
+              "bytes": 5477
+            },
+            "tours": {
+              "n": 3,
+              "p50Ms": 147.95,
+              "p95Ms": 156.01,
+              "p99Ms": 156.01,
+              "bytes": 5517
+            },
+            "services": {
+              "n": 3,
+              "p50Ms": 14.44,
+              "p95Ms": 83.73,
+              "p99Ms": 83.73,
+              "bytes": 13565
+            },
+            "dashboard": {
+              "n": 3,
+              "p50Ms": 41.23,
+              "p95Ms": 107.31,
+              "p99Ms": 107.31,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 3,
+              "p50Ms": 41.77,
+              "p95Ms": 120.83,
+              "p99Ms": 120.83,
+              "bytes": 2845
+            },
+            "adminSearch": {
+              "n": 3,
+              "p50Ms": 36.44,
+              "p95Ms": 162.55,
+              "p99Ms": 162.55,
+              "bytes": 221
+            }
+          }
+        },
+        {
+          "concurrency": 25,
+          "requests": 50,
+          "elapsedMs": 452.05,
+          "rps": 110.61,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 50,
+          "p50Ms": 164.72,
+          "p95Ms": 447.13,
+          "p99Ms": 450.52,
+          "payloadBytes": 2225525,
+          "cpuTicks": 48,
+          "resources": {
+            "cpuTicks": 221,
+            "rssKiB": 308508,
+            "peakRssKiB": 309360
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 5,
+              "p50Ms": 283.98,
+              "p95Ms": 425.43,
+              "p99Ms": 425.43,
+              "bytes": 7586
+            },
+            "catalogue": {
+              "n": 5,
+              "p50Ms": 62.09,
+              "p95Ms": 373.03,
+              "p99Ms": 373.03,
+              "bytes": 396381
+            },
+            "hostels": {
+              "n": 5,
+              "p50Ms": 284.41,
+              "p95Ms": 447.13,
+              "p99Ms": 447.13,
+              "bytes": 5816
+            },
+            "rentals": {
+              "n": 5,
+              "p50Ms": 284.7,
+              "p95Ms": 448.67,
+              "p99Ms": 448.67,
+              "bytes": 6716
+            },
+            "jobs": {
+              "n": 5,
+              "p50Ms": 285.29,
+              "p95Ms": 450.52,
+              "p99Ms": 450.52,
+              "bytes": 5477
+            },
+            "tours": {
+              "n": 5,
+              "p50Ms": 288.62,
+              "p95Ms": 418.46,
+              "p99Ms": 418.46,
+              "bytes": 5517
+            },
+            "services": {
+              "n": 5,
+              "p50Ms": 62.33,
+              "p95Ms": 164.72,
+              "p99Ms": 164.72,
+              "bytes": 13565
+            },
+            "dashboard": {
+              "n": 5,
+              "p50Ms": 63.33,
+              "p95Ms": 191.65,
+              "p99Ms": 191.65,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 5,
+              "p50Ms": 61.65,
+              "p95Ms": 210.85,
+              "p99Ms": 210.85,
+              "bytes": 2845
+            },
+            "adminSearch": {
+              "n": 5,
+              "p50Ms": 129.6,
+              "p95Ms": 267.6,
+              "p99Ms": 267.6,
+              "bytes": 221
+            }
+          }
+        },
+        {
+          "concurrency": 50,
+          "requests": 100,
+          "elapsedMs": 863.34,
+          "rps": 115.83,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 100,
+          "p50Ms": 295.79,
+          "p95Ms": 805.3,
+          "p99Ms": 809.23,
+          "payloadBytes": 4451050,
+          "cpuTicks": 93,
+          "resources": {
+            "cpuTicks": 314,
+            "rssKiB": 356684,
+            "peakRssKiB": 356684
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 10,
+              "p50Ms": 671.59,
+              "p95Ms": 821.71,
+              "p99Ms": 821.71,
+              "bytes": 7586
+            },
+            "catalogue": {
+              "n": 10,
+              "p50Ms": 92.28,
+              "p95Ms": 633.72,
+              "p99Ms": 633.72,
+              "bytes": 396381
+            },
+            "hostels": {
+              "n": 10,
+              "p50Ms": 670.61,
+              "p95Ms": 801.17,
+              "p99Ms": 801.17,
+              "bytes": 5816
+            },
+            "rentals": {
+              "n": 10,
+              "p50Ms": 670.83,
+              "p95Ms": 803.44,
+              "p99Ms": 803.44,
+              "bytes": 6716
+            },
+            "jobs": {
+              "n": 10,
+              "p50Ms": 668.6,
+              "p95Ms": 805.73,
+              "p99Ms": 805.73,
+              "bytes": 5477
+            },
+            "tours": {
+              "n": 10,
+              "p50Ms": 647.91,
+              "p95Ms": 807.71,
+              "p99Ms": 807.71,
+              "bytes": 5517
+            },
+            "services": {
+              "n": 10,
+              "p50Ms": 129.2,
+              "p95Ms": 802.48,
+              "p99Ms": 802.48,
+              "bytes": 13565
+            },
+            "dashboard": {
+              "n": 10,
+              "p50Ms": 129.56,
+              "p95Ms": 805.3,
+              "p99Ms": 805.3,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 10,
+              "p50Ms": 124.6,
+              "p95Ms": 807.38,
+              "p99Ms": 807.38,
+              "bytes": 2845
+            },
+            "adminSearch": {
+              "n": 10,
+              "p50Ms": 152.14,
+              "p95Ms": 809.23,
+              "p99Ms": 809.23,
+              "bytes": 221
+            }
+          }
+        },
+        {
+          "concurrency": 100,
+          "requests": 120,
+          "elapsedMs": 1031.58,
+          "rps": 116.33,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 120,
+          "p50Ms": 920.15,
+          "p95Ms": 1009.29,
+          "p99Ms": 1015.73,
+          "payloadBytes": 5341260,
+          "cpuTicks": 122,
+          "resources": {
+            "cpuTicks": 436,
+            "rssKiB": 411132,
+            "peakRssKiB": 411476
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 12,
+              "p50Ms": 1007.08,
+              "p95Ms": 1009.19,
+              "p99Ms": 1009.19,
+              "bytes": 7586
+            },
+            "catalogue": {
+              "n": 12,
+              "p50Ms": 176.68,
+              "p95Ms": 777.88,
+              "p99Ms": 777.88,
+              "bytes": 396381
+            },
+            "hostels": {
+              "n": 12,
+              "p50Ms": 1007.2,
+              "p95Ms": 1009.28,
+              "p99Ms": 1009.28,
+              "bytes": 5816
+            },
+            "rentals": {
+              "n": 12,
+              "p50Ms": 1007.43,
+              "p95Ms": 1009.35,
+              "p99Ms": 1009.35,
+              "bytes": 6716
+            },
+            "jobs": {
+              "n": 12,
+              "p50Ms": 1007.61,
+              "p95Ms": 1012.7,
+              "p99Ms": 1012.7,
+              "bytes": 5477
+            },
+            "tours": {
+              "n": 12,
+              "p50Ms": 1007.82,
+              "p95Ms": 1016.17,
+              "p99Ms": 1016.17,
+              "bytes": 5517
+            },
+            "services": {
+              "n": 12,
+              "p50Ms": 177.69,
+              "p95Ms": 1001.81,
+              "p99Ms": 1001.81,
+              "bytes": 13565
+            },
+            "dashboard": {
+              "n": 12,
+              "p50Ms": 179.66,
+              "p95Ms": 1011.35,
+              "p99Ms": 1011.35,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 12,
+              "p50Ms": 181.15,
+              "p95Ms": 1014.18,
+              "p99Ms": 1014.18,
+              "bytes": 2845
+            },
+            "adminSearch": {
+              "n": 12,
+              "p50Ms": 182.82,
+              "p95Ms": 1015.73,
+              "p99Ms": 1015.73,
+              "bytes": 221
+            }
+          }
+        }
+      ],
+      "writes": [
+        {
+          "action": "createBooking",
+          "attempts": [
+            {
+              "status": 200,
+              "success": true,
+              "ms": 41.43
+            },
+            {
+              "status": 200,
+              "success": true,
+              "ms": 68.37
+            }
+          ]
+        },
+        {
+          "action": "applyForJob",
+          "attempts": [
+            {
+              "status": 200,
+              "success": true,
+              "ms": 32.53
+            },
+            {
+              "status": 200,
+              "success": true,
+              "ms": 60.46
+            }
+          ]
+        }
+      ],
+      "startupMs": 605.02,
+      "workerExit": 0,
+      "storageAfter": {
+        "dbBytes": 8192,
+        "walBytes": 2517352,
+        "shmBytes": 32768
+      },
+      "committed": {
+        "bookings": 1,
+        "applications": 1
+      },
+      "integrity": "ok",
+      "foreignKeys": 0
+    },
+    {
+      "config": {
+        "hostels": 100,
+        "rentals": 250,
+        "users": 5000,
+        "listings": 100
+      },
+      "storageBefore": {
+        "dbBytes": 3616768,
+        "walBytes": 4202432,
+        "shmBytes": 32768
+      },
+      "sql": {
+        "recent": {
+          "n": 30,
+          "p50Ms": 0.06,
+          "p95Ms": 0.08,
+          "p99Ms": 0.25,
+          "plan": [
+            "SCAN users USING INDEX users_admin_recent"
+          ]
+        },
+        "contains": {
+          "n": 30,
+          "p50Ms": 0.29,
+          "p95Ms": 0.32,
+          "p99Ms": 0.56,
+          "plan": [
+            "SCAN users"
+          ]
+        },
+        "occupancy": {
+          "n": 30,
+          "p50Ms": 0.02,
+          "p95Ms": 0.05,
+          "p99Ms": 0.07,
+          "plan": [
+            "SEARCH bookings USING INDEX bookings_inventory (hostel_id=? AND room_type_id=? AND status=? AND check_out>?)"
+          ]
+        }
+      },
+      "projection": [
+        {
+          "elapsedMs": 109.86,
+          "rentalOwnerQueries": 2,
+          "rentalOwnerQueryMs": 0.58
+        },
+        {
+          "elapsedMs": 86.56,
+          "rentalOwnerQueries": 2,
+          "rentalOwnerQueryMs": 0.41
+        },
+        {
+          "elapsedMs": 98.56,
+          "rentalOwnerQueries": 2,
+          "rentalOwnerQueryMs": 0.54
+        },
+        {
+          "elapsedMs": 84.98,
+          "rentalOwnerQueries": 2,
+          "rentalOwnerQueryMs": 0.35
+        },
+        {
+          "elapsedMs": 80.83,
+          "rentalOwnerQueries": 2,
+          "rentalOwnerQueryMs": 0.4
+        }
+      ],
+      "stages": [
+        {
+          "concurrency": 1,
+          "requests": 30,
+          "elapsedMs": 1927.67,
+          "rps": 15.56,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 30,
+          "p50Ms": 85.77,
+          "p95Ms": 185.15,
+          "p99Ms": 190.69,
+          "payloadBytes": 11889759,
+          "cpuTicks": 213,
+          "resources": {
+            "cpuTicks": 410,
+            "rssKiB": 393412,
+            "peakRssKiB": 393412
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 3,
+              "p50Ms": 86.79,
+              "p95Ms": 89.4,
+              "p99Ms": 89.4,
+              "bytes": 36386
+            },
+            "catalogue": {
+              "n": 3,
+              "p50Ms": 185.15,
+              "p95Ms": 190.69,
+              "p99Ms": 190.69,
+              "bytes": 3829223
+            },
+            "hostels": {
+              "n": 3,
+              "p50Ms": 84.24,
+              "p95Ms": 89.71,
+              "p99Ms": 89.71,
+              "bytes": 13916
+            },
+            "rentals": {
+              "n": 3,
+              "p50Ms": 85.87,
+              "p95Ms": 85.88,
+              "p99Ms": 85.88,
+              "bytes": 27416
+            },
+            "jobs": {
+              "n": 3,
+              "p50Ms": 87.21,
+              "p95Ms": 87.9,
+              "p99Ms": 87.9,
+              "bytes": 11327
+            },
+            "tours": {
+              "n": 3,
+              "p50Ms": 87.86,
+              "p95Ms": 95.39,
+              "p99Ms": 95.39,
+              "bytes": 11007
+            },
+            "services": {
+              "n": 3,
+              "p50Ms": 2.92,
+              "p95Ms": 3.25,
+              "p99Ms": 3.25,
+              "bytes": 27226
+            },
+            "dashboard": {
+              "n": 3,
+              "p50Ms": 3.14,
+              "p95Ms": 6.62,
+              "p99Ms": 6.62,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 3,
+              "p50Ms": 4.59,
+              "p95Ms": 4.65,
+              "p99Ms": 4.65,
+              "bytes": 2886
+            },
+            "adminSearch": {
+              "n": 3,
+              "p50Ms": 9.42,
+              "p95Ms": 9.66,
+              "p99Ms": 9.66,
+              "bytes": 2885
+            }
+          }
+        },
+        {
+          "concurrency": 10,
+          "requests": 30,
+          "elapsedMs": 1854.6,
+          "rps": 16.18,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 30,
+          "p50Ms": 622.78,
+          "p95Ms": 1200.99,
+          "p99Ms": 1671.84,
+          "payloadBytes": 11889759,
+          "cpuTicks": 217,
+          "resources": {
+            "cpuTicks": 627,
+            "rssKiB": 413036,
+            "peakRssKiB": 413036
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 3,
+              "p50Ms": 709.34,
+              "p95Ms": 1671.84,
+              "p99Ms": 1671.84,
+              "bytes": 36386
+            },
+            "catalogue": {
+              "n": 3,
+              "p50Ms": 181.46,
+              "p95Ms": 189.49,
+              "p99Ms": 189.49,
+              "bytes": 3829223
+            },
+            "hostels": {
+              "n": 3,
+              "p50Ms": 696.58,
+              "p95Ms": 950.99,
+              "p99Ms": 950.99,
+              "bytes": 13916
+            },
+            "rentals": {
+              "n": 3,
+              "p50Ms": 707.31,
+              "p95Ms": 1200.78,
+              "p99Ms": 1200.78,
+              "bytes": 27416
+            },
+            "jobs": {
+              "n": 3,
+              "p50Ms": 1130.44,
+              "p95Ms": 1200.99,
+              "p99Ms": 1200.99,
+              "bytes": 11327
+            },
+            "tours": {
+              "n": 3,
+              "p50Ms": 1027.61,
+              "p95Ms": 1146.59,
+              "p99Ms": 1146.59,
+              "bytes": 11007
+            },
+            "services": {
+              "n": 3,
+              "p50Ms": 255.81,
+              "p95Ms": 622.78,
+              "p99Ms": 622.78,
+              "bytes": 27226
+            },
+            "dashboard": {
+              "n": 3,
+              "p50Ms": 255.45,
+              "p95Ms": 798.75,
+              "p99Ms": 798.75,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 3,
+              "p50Ms": 249.57,
+              "p95Ms": 884.61,
+              "p99Ms": 884.61,
+              "bytes": 2886
+            },
+            "adminSearch": {
+              "n": 3,
+              "p50Ms": 199.4,
+              "p95Ms": 1144.84,
+              "p99Ms": 1144.84,
+              "bytes": 2885
+            }
+          }
+        },
+        {
+          "concurrency": 25,
+          "requests": 50,
+          "elapsedMs": 3157.86,
+          "rps": 15.83,
+          "errors": 0,
+          "errorRate": 0,
+          "n": 50,
+          "p50Ms": 914.12,
+          "p95Ms": 3154.9,
+          "p99Ms": 3156.64,
+          "payloadBytes": 19816265,
+          "cpuTicks": 374,
+          "resources": {
+            "cpuTicks": 1001,
+            "rssKiB": 448216,
+            "peakRssKiB": 455356
+          },
+          "byRoute": {
+            "homepage": {
+              "n": 5,
+              "p50Ms": 1691.02,
+              "p95Ms": 3068.49,
+              "p99Ms": 3068.49,
+              "bytes": 36386
+            },
+            "catalogue": {
+              "n": 5,
+              "p50Ms": 710.72,
+              "p95Ms": 2814.93,
+              "p99Ms": 2814.93,
+              "bytes": 3829223
+            },
+            "hostels": {
+              "n": 5,
+              "p50Ms": 1691.67,
+              "p95Ms": 3154.9,
+              "p99Ms": 3154.9,
+              "bytes": 13916
+            },
+            "rentals": {
+              "n": 5,
+              "p50Ms": 1692.14,
+              "p95Ms": 3155.61,
+              "p99Ms": 3155.61,
+              "bytes": 27416
+            },
+            "jobs": {
+              "n": 5,
+              "p50Ms": 1692.68,
+              "p95Ms": 3156.64,
+              "p99Ms": 3156.64,
+              "bytes": 11327
+            },
+            "tours": {
+              "n": 5,
+              "p50Ms": 1693.05,
+              "p95Ms": 2966.19,
+              "p99Ms": 2966.19,
+              "bytes": 11007
+            },
+            "services": {
+              "n": 5,
+              "p50Ms": 523.39,
+              "p95Ms": 1821.66,
+              "p99Ms": 1821.66,
+              "bytes": 27226
+            },
+            "dashboard": {
+              "n": 5,
+              "p50Ms": 524.38,
+              "p95Ms": 2962.15,
+              "p99Ms": 2962.15,
+              "bytes": 981
+            },
+            "adminPage": {
+              "n": 5,
+              "p50Ms": 528.95,
+              "p95Ms": 2538.4,
+              "p99Ms": 2538.4,
+              "bytes": 2886
+            },
+            "adminSearch": {
+              "n": 5,
+              "p50Ms": 539.57,
+              "p95Ms": 2549.2,
+              "p99Ms": 2549.2,
+              "bytes": 2885
+            }
+          }
+        }
+      ],
+      "writes": [
+        {
+          "action": "createBooking",
+          "attempts": [
+            {
+              "status": 200,
+              "success": true,
+              "ms": 239.5
+            },
+            {
+              "status": 200,
+              "success": true,
+              "ms": 478.9
+            }
+          ]
+        },
+        {
+          "action": "applyForJob",
+          "attempts": [
+            {
+              "status": 200,
+              "success": true,
+              "ms": 226.17
+            },
+            {
+              "status": 200,
+              "success": true,
+              "ms": 419.85
+            }
+          ]
+        }
+      ],
+      "startupMs": 511.85,
+      "stop": "threshold exceeded; no further escalation",
+      "workerExit": 0,
+      "storageAfter": {
+        "dbBytes": 3616768,
+        "walBytes": 4202432,
+        "shmBytes": 32768
+      },
+      "committed": {
+        "bookings": 1,
+        "applications": 1
+      },
+      "integrity": "ok",
+      "foreignKeys": 0
+    }
+  ]
+}

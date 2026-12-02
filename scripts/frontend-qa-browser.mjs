@@ -8,6 +8,7 @@ import {createServer} from 'node:net';
 import assert from 'node:assert/strict';
 import {UI_TRANSLATIONS} from '../src/i18n/translations.ts';
 import {getLanguageName} from '../src/services/translator.ts';
+import {utilityText} from '../src/i18n/loading.ts';
 
 const name=process.env.QA22_ENGINE==='firefox'?'firefox':'chromium',engine=name==='firefox'?firefox:chromium,dir=await mkdtemp(path.join(tmpdir(),'yh-frontend-qa22-'));
 const artifacts=path.resolve(process.env.BROWSER_ARTIFACTS_DIR||'test-artifacts/task-22');await mkdir(artifacts,{recursive:true});
@@ -22,10 +23,10 @@ try{
  const words={fa:'سلام',en:'Hello',ru:'Здравствуйте',hy:'Բարև ձեզ'};let checks=0;
  for(const lang of ['fa','en','ru','hy']){
   const t=UI_TRANSLATIONS[lang],context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});let failure=false;
-  await context.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__qa22Copied=text;}}});});
+  await context.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__qa22Copied=text;}}});const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='yh_saved')throw new Error('synthetic browser storage unavailable');return original.call(this,key,value);};});
   await context.route('**/*',async r=>{const url=r.request().url();if(!url.startsWith(origin))return r.abort();if(url===origin+'/api/app'&&r.request().method()==='POST'&&r.request().postDataJSON()?.action==='translateText'){if(failure)return r.abort();return r.fulfill({json:{success:true,translation:{text:'LongSynthetic'.repeat(150),sourceLang:'en',targetLang:'hy',isAiGenerated:true}}});}return r.continue();});
   const p=await context.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(origin+'/'+lang+'/translator/');await p.getByRole('heading',{name:t.translatorPageTitle,exact:true}).waitFor();await p.locator('#site-preloader').waitFor({state:'detached'});assert.equal(await p.locator('html').getAttribute('dir'),lang==='fa'?'rtl':'ltr');assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'),origin+'/'+lang+'/translator');
+  await p.goto(origin+'/'+lang+'/translator/');await p.getByRole('heading',{name:t.translatorPageTitle,exact:true}).waitFor();await p.locator('#site-preloader').waitFor({state:'detached'});assert.equal(await p.locator('html').getAttribute('dir'),lang==='fa'?'rtl':'ltr');assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'),origin+'/'+lang+'/translator');assert.equal(await p.locator('.skip-link').textContent(),utilityText(lang).skip);await p.getByText(utilityText(lang).storageUnavailable,{exact:true}).waitFor();
   const input=p.getByLabel(t.typeOrPasteText,{exact:true}),source=p.getByLabel(t.translatorSourceLabel,{exact:true}),target=p.getByLabel(t.translatorTargetLabel,{exact:true}),result=p.getByTestId('translator-result');
   assert.equal(await source.locator('option[value="auto"]').textContent(),getLanguageName('auto',lang));assert.equal(await p.getByRole('button',{name:t.translateButton,exact:true}).isDisabled(),true);
   await source.selectOption('en');await target.selectOption('hy');await input.fill(words.en);await input.press('Enter');await result.getByText(words.hy,{exact:true}).waitFor();assert.equal(await result.getAttribute('aria-busy'),'false');
@@ -41,5 +42,5 @@ try{
   if(lang==='fa'){await input.fill(words.fa);await p.getByRole('button',{name:'Select language',exact:true}).click();await p.getByRole('button',{name:/English/}).click();await p.getByRole('heading',{name:UI_TRANSLATIONS.en.translatorPageTitle,exact:true}).waitFor();assert.equal(await p.getByLabel(UI_TRANSLATIONS.en.typeOrPasteText,{exact:true}).inputValue(),words.fa);}
   await context.close();
  }
- assert.deepEqual(errors,[]);console.log(`PASS QA22 ${name}: ${checks} translator viewport/theme/locale combinations, offline/Enter, phrase keyboard, accessible dialog focus/dismissal, mocked copy/provider and network error, helper contrast, active language change; no uncaught errors`);
+ assert.deepEqual(errors,[]);console.log(`PASS QA22 ${name}: ${checks} translator viewport/theme/locale combinations, offline/Enter, phrase keyboard, accessible dialog focus/dismissal, mocked copy/provider and network error, helper contrast, active language change; no uncaught errors; QA24 localized skip link and storage failure in four languages`);
 }finally{if(browser)await browser.close();if(server.exitCode===null){server.kill('SIGTERM');await new Promise(r=>server.once('exit',r));}await rm(dir,{recursive:true,force:true});}

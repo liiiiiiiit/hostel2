@@ -8,10 +8,11 @@ import { SavedPlacesProvider } from '../context/SavedPlacesContext';
 import { loadingText, type StartupStatus } from '../i18n/loading';
 import { publicSiteText } from '../i18n/publicSite';
 import type { AppLanguage } from '../types';
+import {appStore} from '../services/store';
 
-function initialPage(language: AppLanguage, status: StartupStatus, pathname = `/${language}/`) {
+function initialPage(language: AppLanguage, status: StartupStatus, pathname = `/${language}/`, hash = '') {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { pathname, search: '', hash: '', origin: 'https://local.invalid' } } });
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { pathname, search: '', hash, origin: 'https://local.invalid' } } });
   try {
     return renderToStaticMarkup(React.createElement(LanguageProvider, null,
       React.createElement(SavedPlacesProvider, null, React.createElement(App, { startupStatus: status, onStartupRetry: () => {} }))));
@@ -34,6 +35,19 @@ test('all four languages show the header, homepage and search while initial data
     assert.ok(!html.includes(publicSiteText(language).noStays));
     assert.doesNotMatch(html, /YEREVANHUB…/);
   }
+});
+test('QA24 guest account fallback retains the same available jobs and tours as home',()=>{
+  const state=appStore.getState(),old={jobs:state.jobs,tours:state.tours,currentUser:state.currentUser};
+  try{
+    state.currentUser=null;
+    state.jobs=[{id:'qa24-job',version:1,manageable:false,title:'SYNTHETIC QA24 job',company:'Fixture',location:'Yerevan',schedule:'Day',description:'Fixture',contact:'fixture@example.test',salary:10000,period:'day',status:'open',approved:true,acceptingApplications:true}];
+    state.tours=[{id:'qa24-tour',version:1,owned:false,published:true,hidden:false,approved:true,title:'SYNTHETIC QA24 tour',organizer:'Fixture',destination:'Yerevan',departure:'Yerevan',schedule:'Day',duration:'Day',description:'Fixture',contact:'fixture@example.test',price:10000}];
+    for(const path of ['', '#/account']){const html=initialPage('en','ready','/en/',path);assert.ok(html.includes('SYNTHETIC QA24 job'));assert.ok(html.includes('SYNTHETIC QA24 tour'));}
+  }finally{Object.assign(state,old);}
+});
+test('QA24 skip link uses all four supported languages',()=>{
+ const labels={fa:'رفتن به محتوا',en:'Skip to content',ru:'Перейти к содержимому',hy:'Անցնել բովանդակությանը'};
+ for(const lang of ['fa','en','ru','hy'] as const)assert.ok(initialPage(lang,'ready').includes('>'+labels[lang]+'</a>'),lang);
 });
 
 test('failed initial loading keeps the homepage and retry available with an offline phrasebook', () => {

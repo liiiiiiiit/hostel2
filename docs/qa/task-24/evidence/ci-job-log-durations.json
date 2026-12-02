@@ -1,0 +1,91 @@
+[
+  {
+    "job_id": 143598756872,
+    "name": "isolated staging",
+    "logSpanSeconds": 388,
+    "testSummary": [
+      "ℹ tests 10",
+      "ℹ pass 10",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 1061.500719",
+      "ℹ tests 329",
+      "ℹ pass 329",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 73712.522655"
+    ]
+  },
+  {
+    "job_id": 143598757773,
+    "name": "full-size",
+    "logSpanSeconds": 46,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598757322,
+    "name": "persistence",
+    "logSpanSeconds": 38,
+    "testSummary": [
+      "ℹ tests 17",
+      "ℹ pass 17",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 5224.660371"
+    ]
+  },
+  {
+    "job_id": 143598756263,
+    "name": "release",
+    "logSpanSeconds": 58,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598758068,
+    "name": "Chromium",
+    "logSpanSeconds": 323,
+    "testSummary": [
+      "ℹ tests 329",
+      "ℹ pass 329",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 72071.913995"
+    ]
+  },
+  {
+    "job_id": 143598758910,
+    "name": "iPad WebKit",
+    "logSpanSeconds": 333,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598759058,
+    "name": "responsive ru",
+    "logSpanSeconds": 265,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598759199,
+    "name": "Firefox",
+    "logSpanSeconds": 46,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598759372,
+    "name": "responsive fa",
+    "logSpanSeconds": 276,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598759388,
+    "name": "responsive hy",
+    "logSpanSeconds": 278,
+    "testSummary": []
+  },
+  {
+    "job_id": 143598759777,
+    "name": "responsive en",
+    "logSpanSeconds": 243,
+    "testSummary": []
+  }
+]

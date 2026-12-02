@@ -36,6 +36,7 @@
     "release:check": "node --import tsx scripts/release-check.ts",
     "test:release-load": "node --import tsx scripts/release-load.mjs",
     "test:qa23-load": "node --import tsx scripts/qa23-load.mjs",
+    "test:qa24-ecosystem": "node --import tsx scripts/task14-ecosystem-smoke.mjs --qa24",
     "release:assets": "node scripts/release-assets.mjs"
   },
   "dependencies": {
