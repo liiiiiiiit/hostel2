@@ -1,0 +1,28 @@
+{
+  "productionModeCsp": "passed",
+  "localNavigationObservations": [
+    {
+      "lang": "fa",
+      "canonical": "http://127.0.0.1:45723/fa/",
+      "navigationMs": 462.1999999999971
+    },
+    {
+      "lang": "en",
+      "canonical": "http://127.0.0.1:45723/en/",
+      "navigationMs": 85.79999999998836
+    },
+    {
+      "lang": "ru",
+      "canonical": "http://127.0.0.1:45723/ru/",
+      "navigationMs": 47.39999999999418
+    },
+    {
+      "lang": "hy",
+      "canonical": "http://127.0.0.1:45723/hy/",
+      "navigationMs": 47.69999999999709
+    }
+  ],
+  "pageErrors": [],
+  "privateNoindex": "passed",
+  "lazyAuthentication": "passed"
+}
