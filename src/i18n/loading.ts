@@ -8,3 +8,10 @@ const messages = {
   hy: { loading: 'Տեղեկությունները բեռնվում են…', listings: 'Կացարանները բեռնվում են…', failed: 'Կապը չհաստատվեց։ Փորձեք կրկին։ Անցանց զրուցարանը հասանելի է։', retry: 'Կրկնել', unavailable: 'Կացարանները կցուցադրվեն կապի վերականգնումից հետո։' },
 };
 export const loadingText = (language: AppLanguage) => messages[language];
+const utilityMessages = {
+  fa:{skip:'رفتن به محتوا',storageUnavailable:'ذخیره‌سازی مرورگر در دسترس نیست'},
+  en:{skip:'Skip to content',storageUnavailable:'Browser storage unavailable'},
+  ru:{skip:'Перейти к содержимому',storageUnavailable:'Хранилище браузера недоступно'},
+  hy:{skip:'Անցնել բովանդակությանը',storageUnavailable:'Զննարկչի պահեստն անհասանելի է'},
+};
+export const utilityText=(language:AppLanguage)=>utilityMessages[language];

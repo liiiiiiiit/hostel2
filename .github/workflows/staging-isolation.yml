@@ -6,6 +6,26 @@ on:
 permissions:
   contents: read
 jobs:
+  full-sized-ecosystem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Full target-size synthetic ecosystem and post-journey recovery
+        run: |
+          mkdir -p test-artifacts/task-24
+          npm run --silent test:qa24-ecosystem > test-artifacts/task-24/ecosystem.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: task-24-ecosystem-evidence
+          path: test-artifacts/task-24
+          retention-days: 30
   isolated-staging:
     runs-on: ubuntu-latest
     timeout-minutes: 15

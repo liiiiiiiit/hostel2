@@ -17,7 +17,7 @@ import { HomeView } from './views/HomeView';
 import { parseRoute, routeHash } from './utils/navigation';
 import { useLanguage } from './context/LanguageContext';
 import { ContentLoading } from './components/ContentLoading';
-import { loadingText, type StartupStatus } from './i18n/loading';
+import { loadingText, utilityText, type StartupStatus } from './i18n/loading';
 
 const RecommendationsView=lazy(()=>import('./views/RecommendationsView').then(m=>({default:m.RecommendationsView})));
 const AccountActionView=lazy(()=>import('./components/AccountSettings').then(m=>({default:m.AccountActionView})));
@@ -142,6 +142,14 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
   );
 
   // Render current view
+  const renderHome = () => <HomeView
+    loading={startupStatus === 'loading'} unavailable={startupStatus === 'error'}
+    services={storeState.services ?? []} serviceCategories={storeState.serviceCategories ?? []}
+    jobs={storeState.jobs ?? []} tours={storeState.tours ?? []}
+    currentLang={currentLang} hostels={appStore.getHostels()} rentals={appStore.getRentals()}
+    articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
+    phrases={appStore.getPhrases()} onNavigate={handleNavigate}
+    getHostelRating={id => appStore.getHostelAverageRating(id)} />;
   const renderView = () => {
     if (startupStatus !== 'ready' && !['home', 'translator'].includes(activeView))
       return startupStatus === 'error' ? <TranslatorView currentLang={currentLang} phrases={appStore.getPhrases()} /> : <ContentLoading lang={currentLang} />;
@@ -162,23 +170,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
       case 'recommendations':return <RecommendationsView onNavigate={handleNavigate} initial={{...viewParams,amenities:typeof viewParams.amenities==='string'?viewParams.amenities.split(',').filter(Boolean):viewParams.amenities}}/>;
       case 'saved': return <SavedPlacesView onNavigate={handleNavigate} />;
       case 'home':
-        return (
-          <HomeView
-            loading={startupStatus === 'loading'}
-            unavailable={startupStatus === 'error'}
-            services={storeState.services ?? []}
-            serviceCategories={storeState.serviceCategories ?? []}
-            jobs={storeState.jobs ?? []}
-            tours={storeState.tours ?? []}
-            currentLang={currentLang}
-            hostels={appStore.getHostels()}
-            rentals={appStore.getRentals()}
-            articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
-            phrases={appStore.getPhrases()}
-            onNavigate={handleNavigate}
-            getHostelRating={id => appStore.getHostelAverageRating(id)}
-          />
-        );
+        return renderHome();
 
       case 'hostels':
         return (
@@ -312,19 +304,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
             currentUser={currentUser}
             onNavigate={handleNavigate}
           />
-        ) : (
-          <HomeView
-            currentLang={currentLang}
-            hostels={appStore.getHostels()}
-            rentals={appStore.getRentals()}
-            articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
-            services={storeState.services??[]}
-            serviceCategories={storeState.serviceCategories??[]}
-            phrases={appStore.getPhrases()}
-            onNavigate={handleNavigate}
-            getHostelRating={id => appStore.getHostelAverageRating(id)}
-          />
-        );
+        ) : renderHome();
 
       case 'about':
       case 'contact':
@@ -338,7 +318,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
   return (
     <div className="app-shell min-h-screen flex flex-col text-slate-900">
-      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView(); }}>{currentLang === 'fa' ? 'رفتن به محتوا' : 'Skip to content'}</a>
+      <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); mainRef.current?.focus(); mainRef.current?.scrollIntoView(); }}>{utilityText(currentLang).skip}</a>
       {/* Top Header */}
       <Header
         currentLang={currentLang}
