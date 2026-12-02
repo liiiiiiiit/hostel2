@@ -1,0 +1,55 @@
+{
+  "environment": {
+    "node": "v24.22.3",
+    "cpus": 9,
+    "dataset": {
+      "users": 5001,
+      "hostels": 100,
+      "roomTypes": 200
+    }
+  },
+  "seo": {
+    "samples": 5,
+    "p50Ms": 52.11,
+    "p95Ms": 54.98,
+    "bytes": 351384
+  },
+  "adminShell": {
+    "samples": 12,
+    "p50Ms": 4,
+    "p95Ms": 5.56,
+    "bytes": 981
+  },
+  "records": {
+    "samples": 12,
+    "p50Ms": 9,
+    "p95Ms": 16.15,
+    "bytes": 2888
+  },
+  "search": {
+    "samples": 12,
+    "p50Ms": 10.82,
+    "p95Ms": 12.48,
+    "bytes": 2885
+  },
+  "queryPlan": [
+    "SCAN users USING INDEX users_admin_recent"
+  ],
+  "writeContention": {
+    "processes": 4,
+    "attempted": 160,
+    "committed": 160,
+    "errors": 0,
+    "startupErrors": [],
+    "p95Ms": 0.12,
+    "elapsedMs": 789.37
+  },
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "resources": {
+    "processCpuMs": 1082.25,
+    "elapsedMs": 1652.9253219999998,
+    "rssBytes": 386793472,
+    "eventLoopP95Ms": 18.612223
+  }
+}

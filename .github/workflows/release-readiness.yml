@@ -23,6 +23,8 @@ jobs:
           mkdir -p test-artifacts/release
           npm run --silent test:release-load > test-artifacts/release/load.json
           npm run --silent release:assets > test-artifacts/release/assets.json
+      - name: Bounded two-dataset QA23 loopback load and worker smoke
+        run: npm run --silent test:qa23-load > test-artifacts/release/qa23-load.json
       - name: Production-mode browser CSP and SEO regression
         env:
           BROWSER_PATH: /usr/bin/google-chrome

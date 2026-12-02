@@ -236,7 +236,14 @@ export async function visibleState(tx: Transaction, actor: User | null, demo: bo
             availability.push({ hostelId: String(row.hostel_id), roomTypeId: String(row.room_type_id), date: String(row.date), capacity: Number(row.capacity), booked: Number(row.booked), available: Math.max(0, Number(row.capacity) - Number(row.booked) - Number(row.blocked)) });
     }
     const publicData=publicState(state, actor, demo, bookingToken, inquiryToken, availability);
-    for(const rental of publicData.rentals){const owner=(await tx.execute({sql:'SELECT owner_id,accepts_inquiries FROM rental_owner_properties WHERE property_id=?',args:[rental.id]})).rows[0];rental.ownerRequestsEnabled=!!owner?.owner_id;rental.acceptingInquiries=!owner||!!owner.accepts_inquiries;}
+    // Fetch only associations for already-authorized rentals in bounded groups.
+    // Per-listing point lookups previously repeated the same statement N times.
+    for(let offset=0;offset<publicData.rentals.length;offset+=200){
+        const group=publicData.rentals.slice(offset,offset+200);
+        const rows=(await tx.execute({sql:`SELECT property_id,owner_id,accepts_inquiries FROM rental_owner_properties WHERE property_id IN (${group.map(()=>'?').join(',')})`,args:group.map(rental=>rental.id)})).rows;
+        const owners=new Map(rows.map(row=>[String(row.property_id),row]));
+        for(const rental of group){const owner=owners.get(rental.id);rental.ownerRequestsEnabled=!!owner?.owner_id;rental.acceptingInquiries=!owner||!!owner.accepts_inquiries;}
+    }
     return { ...publicData, ...await servicesState(tx,actor), jobs: await readJobs(tx, actor), jobApplications: await readApplications(tx, actor), tours: await readTours(tx, actor), tourBookings: await adminTourBookings(tx, actor), providerAccounts: await providerAccounts(tx,actor) };
 }
 export async function imageIsReferenced(tx: Transaction, url: string) {
