@@ -35,6 +35,7 @@
     "demo:cleanup": "node --import tsx scripts/demo.ts cleanup",
     "release:check": "node --import tsx scripts/release-check.ts",
     "test:release-load": "node --import tsx scripts/release-load.mjs",
+    "test:qa23-load": "node --import tsx scripts/qa23-load.mjs",
     "release:assets": "node scripts/release-assets.mjs"
   },
   "dependencies": {
