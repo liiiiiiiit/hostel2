@@ -17,3 +17,9 @@ html.dark .admin-workspace{--admin-bg:#101816;--admin-surface:#1c2523;--admin-in
 .admin-logout{display:flex;align-items:center;gap:.6rem}.admin-sidebar-compact .admin-logout{display:flex;justify-content:center;padding:.4rem}.admin-sidebar-compact .admin-logout span{display:none}.admin-workspace .admin-nav-search input{background:transparent}.admin-workspace .admin-navigation .admin-group-items[hidden]{display:none!important}.admin-workspace .admin-sidebar-compact .admin-group-items[hidden]{display:grid!important}
 html.dark .admin-workspace .admin-redesign{--workspace-panel:var(--admin-surface);--workspace-line:var(--admin-border);--workspace-hover:var(--admin-hover);--workspace-muted:var(--admin-muted);--ink:var(--admin-ink)}
 @media(max-width:1023px){.admin-group-toggle{min-height:44px}}
+html.dark .admin-workspace :is(.surface,.dashboard-stat){background:var(--admin-surface);color:var(--admin-ink);border-color:var(--admin-border)}
+html.dark .admin-workspace :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700){color:var(--admin-ink)}
+html.dark .admin-workspace :is(.text-slate-600,.text-slate-500,.text-slate-400){color:var(--admin-muted)}
+html.dark .admin-workspace .admin-navigation .dashboard-nav-item.is-active{background:var(--admin-active);color:var(--admin-active-ink);box-shadow:none}
+html.dark .admin-workspace .admin-day-banner{background:#123e32;color:white}
+html.dark .admin-workspace .admin-nav-search input{background:transparent}
