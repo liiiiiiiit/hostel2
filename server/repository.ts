@@ -60,8 +60,8 @@ export async function mutationScope(tx: Transaction, request: RequestScope): Pro
         base.articles = where("id=? OR (slug<>'' AND slug=?)", article.id, article.slug);
         return base;
     }
-    if (['addCoupon', 'toggleCoupon', 'deleteCoupon'].includes(action)) {
-        base.coupons = where('code=? COLLATE NOCASE', String(action === 'addCoupon' ? (args[0] as {
+    if (['addCoupon', 'editCoupon','toggleCoupon', 'deleteCoupon'].includes(action)) {
+        base.coupons = where('code=? COLLATE NOCASE', String(action === 'addCoupon'||action==='editCoupon' ? (args[0] as {
             code: string;
         }).code : args[0]));
         return base;

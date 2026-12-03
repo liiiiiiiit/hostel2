@@ -76,6 +76,7 @@ import type {
   AppLanguage,
   Booking,
   BookingStatus,
+  Coupon,
   RentalInquiryStatus,
 } from "../types";
 
@@ -164,6 +165,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
     starts:toYerevanInput(new Date().toISOString()),
     expires:toYerevanInput(new Date(Date.now()+365*86400000).toISOString()),
   });
+  const [editingCoupon,setEditingCoupon]=useState<Coupon|null>(null);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const today = yerevanToday();
   const pending = state.bookings.filter((b) => b.status === "pending");
@@ -355,21 +357,18 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   };
   const createCoupon = (event: React.FormEvent) => {
     event.preventDefault();
+    const change={percent:Number(couponForm.percent),minAmountAMD:Number(couponForm.minimum),maxUses:Number(couponForm.maximum),startsAt:fromYerevanInput(couponForm.starts),expiresAt:fromYerevanInput(couponForm.expires),description:couponForm.description};
     void run(
-      () =>
+      () => editingCoupon?appStore.editCoupon(editingCoupon,change):
         appStore.addCoupon({
           code: couponForm.code,
-          percent: Number(couponForm.percent),
-          minAmountAMD: Number(couponForm.minimum),
-          maxUses: Number(couponForm.maximum),
+          ...change,
           usedCount: 0,
           active: true,
-          startsAt: fromYerevanInput(couponForm.starts),
-          expiresAt: fromYerevanInput(couponForm.expires),
-          description: couponForm.description,
         }),
       () => {
         setShowForm(false);
+        setEditingCoupon(null);
         setCouponForm({ ...couponForm, code: "", description: "" });
       },
     );
@@ -720,7 +719,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
         )}
         {section === "coupons" && (
           <>
-            {sectionHeader(t.coupons, () => setShowForm(!showForm))}
+            {sectionHeader(t.coupons, () => {setEditingCoupon(null);setCouponForm({code:'',percent:'15',minimum:'0',maximum:'50',description:'',starts:toYerevanInput(new Date().toISOString()),expires:toYerevanInput(new Date(Date.now()+365*86400000).toISOString())});setShowForm(!showForm);})}
             {showForm && (
               <form className="surface p-5 space-y-4" onSubmit={createCoupon}>
                 <fieldset disabled={busy} className="space-y-4 min-w-0">
@@ -738,6 +737,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
                         <input
                           className="field w-full"
                           required={key !== "description"}
+                          disabled={key==='code'&&!!editingCoupon}
                           type={
                             ["percent", "minimum", "maximum"].includes(key)
                               ? "number"
@@ -779,7 +779,8 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
                       timeZone: "Asia/Yerevan",
                     })}
                   </p>
-                  <div className="flex gap-2 mt-5">
+                  <div className="flex flex-wrap gap-2 mt-5">
+                    <button className="button-secondary" disabled={busy} onClick={()=>{setEditingCoupon(c);setCouponForm({code:c.code,percent:String(c.percent),minimum:String(c.minAmountAMD),maximum:String(c.maxUses),description:c.description,starts:toYerevanInput(c.startsAt),expires:toYerevanInput(c.expiresAt)});setShowForm(true);}}>{mt.edit}</button>
                     <button
                       className="button-secondary"
                       disabled={busy}

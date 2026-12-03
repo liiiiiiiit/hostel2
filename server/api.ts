@@ -94,6 +94,7 @@ export const schemas = {
   createHostelManager: z.tuple([z.object({ name: text, email, initialPassword: password, phone: optionalText, assignedHostelIds: z.array(text).min(1) })]),
   toggleManagerActive: z.tuple([text]),
   addCoupon: z.tuple([z.object({ code: text, percent: z.number().min(0).max(100), minAmountAMD: z.number().min(0), maxUses: z.number().int().min(0), usedCount: z.literal(0), active: z.boolean(), startsAt: text, expiresAt: text, description: z.string().max(1000) })]),
+  editCoupon:z.tuple([z.object({code:text,percent:z.number().min(0).max(100),minAmountAMD:z.number().min(0),maxUses:z.number().int().min(0),usedCount:z.number().int().min(0),active:z.boolean(),startsAt:text,expiresAt:text,description:z.string().max(1000)}),z.object({percent:z.number().min(0).max(100),minAmountAMD:z.number().min(0),maxUses:z.number().int().min(0),startsAt:text,expiresAt:text,description:z.string().max(1000)})]),
   toggleCoupon: z.tuple([text]), deleteCoupon: z.tuple([text]),
   moderateReview: z.tuple([text, z.enum(['approved','rejected']), optionalText]),
   updateRentalInquiryStatus: z.tuple([text, z.enum(['pending_review','coordinating','proposed_terms','agreed','rejected','cancelled','completed']), optionalText]),

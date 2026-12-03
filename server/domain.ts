@@ -942,6 +942,16 @@ export class Store {
     this.persist();
   }
 
+  public editCoupon(expected:Coupon,change:Pick<Coupon,'percent'|'minAmountAMD'|'maxUses'|'startsAt'|'expiresAt'|'description'>):{success:boolean;error?:string}{
+    this.requireAdmin();const coupon=this.state.coupons.find(c=>c.code.toUpperCase()===expected.code.toUpperCase());
+    const fields=['percent','minAmountAMD','maxUses','usedCount','active','startsAt','expiresAt','description'] as const;
+    if(!coupon||fields.some(k=>coupon[k]!==expected[k]))return {success:false,error:'اطلاعات یا قیمت تغییر کرده است؛ شرایط جدید را بررسی کنید.'};
+    if(!Number.isFinite(change.percent)||change.percent<0||change.percent>100||!Number.isFinite(change.minAmountAMD)||change.minAmountAMD<0||!Number.isInteger(change.maxUses)||change.maxUses<0||change.maxUses>0&&change.maxUses<coupon.usedCount||!Number.isFinite(Date.parse(change.startsAt))||!Number.isFinite(Date.parse(change.expiresAt))||Date.parse(change.expiresAt)<=Date.parse(change.startsAt))return {success:false,error:'اطلاعات کد تخفیف معتبر نیست.'};
+    // Only future eligibility changes. Historical agreements and consumed slots
+    // are not touched; the existing code and usage counter remain immutable.
+    Object.assign(coupon,change);this.logAudit('EDIT_COUPON','COUPON',coupon.code,`ویرایش شرایط کد تخفیف ${coupon.code}`);this.persist();return {success:true};
+  }
+
   public deleteCoupon(code: string) {
     this.requireAdmin();
     const coupon = this.state.coupons.find(c => c.code.toUpperCase() === code.toUpperCase());

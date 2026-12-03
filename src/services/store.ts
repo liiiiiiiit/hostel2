@@ -92,6 +92,7 @@ export class ApiStore {
   createHostelManager = (...args: Parameters<DomainStore['createHostelManager']>) => this.action('createHostelManager', args);
   toggleManagerActive = (...args: Parameters<DomainStore['toggleManagerActive']>) => this.action('toggleManagerActive', args);
   addCoupon = (...args: Parameters<DomainStore['addCoupon']>) => this.action('addCoupon', args);
+  editCoupon = (...args: Parameters<DomainStore['editCoupon']>) => this.action('editCoupon',args);
   toggleCoupon = (...args: Parameters<DomainStore['toggleCoupon']>) => this.action('toggleCoupon', args);
   deleteCoupon = (...args: Parameters<DomainStore['deleteCoupon']>) => this.action('deleteCoupon', args);
   moderateReview = (...args: Parameters<DomainStore['moderateReview']>) => this.action('moderateReview', args);
