@@ -98,6 +98,6 @@ export class ApiStore {
   updateRentalInquiryStatus = (...args: Parameters<DomainStore['updateRentalInquiryStatus']>) => this.action('updateRentalInquiryStatus', args);
   saveArticle = (...args: Parameters<DomainStore['saveArticle']>) => this.action('saveArticle', args);
   deleteArticle = (...args: Parameters<DomainStore['deleteArticle']>) => this.action('deleteArticle', args);
-  checkCoupon = (code: string, amount: number) => this.action('checkCoupon', [code, amount]);
+  checkCoupon = (code: string, amount: number, context?:{hostelId:string;roomTypeId:string;checkIn:string;checkOut:string;quantity:number}) => this.action('checkCoupon', context?[code, amount,context]:[code,amount]);
 }
 export const appStore = new ApiStore();

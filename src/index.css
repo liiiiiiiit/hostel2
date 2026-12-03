@@ -2,6 +2,7 @@
 @import "./components/header.css";
 @import "./components/StayCarousel.css";
 @import "./components/HeroCarousel.css";
+@import "./components/marketing.css";
 
 @theme {
   --font-sans: 'Vazirmatn', 'Noto Sans Armenian', 'Inter', system-ui, sans-serif;

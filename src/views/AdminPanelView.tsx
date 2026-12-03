@@ -1,4 +1,7 @@
 import {CentralAdminOverview} from '../components/admin/CentralAdminOverview';
+import {MarketingAdmin} from '../components/admin/MarketingAdmin';
+import {marketingText,type MarketingKey} from '../i18n/marketing';
+import {fromYerevanInput,toYerevanInput} from '../utils/marketing-dates';
 import {CentralAdminRecords} from '../components/admin/CentralAdminRecords';
 import {CentralAdminHealth} from '../components/admin/CentralAdminHealth';
 import {CentralAdminCases} from '../components/admin/CentralAdminCases';
@@ -82,6 +85,7 @@ interface Props {
   onLogout: () => void;
 }
 type Section =
+  | "marketing" | "marketing-campaigns" | "marketing-banners" | "marketing-popups" | "marketing-announcements" | "marketing-analytics" | "marketing-archive"
   | "records" | "health" | "cases" | "settings"
   | "service-providers"
   | "rental-owners"
@@ -117,6 +121,8 @@ function download(name: string, content: string, type: string) {
 
 export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   const { currentLang, tAdmin, getLocalized } = useLanguage();
+  const mt=marketingText(currentLang);
+  const [marketingDirty,setMarketingDirty]=useState(false);
   const t = dashboardText(currentLang);
   const ct=centralText[currentLang],cm=centralModules[currentLang];
   const [registryModule,setRegistryModule]=useState<AdminModule>('users');
@@ -155,6 +161,8 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
     minimum: "0",
     maximum: "50",
     description: "",
+    starts:toYerevanInput(new Date().toISOString()),
+    expires:toYerevanInput(new Date(Date.now()+365*86400000).toISOString()),
   });
   const [replies, setReplies] = useState<Record<string, string>>({});
   const today = yerevanToday();
@@ -163,9 +171,11 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   const inquiries = state.rentalInquiries.filter(
     (i) => i.status === "pending_review",
   );
-  const isCentral=(id:string)=>['overview','records','health','cases'].includes(id)||!!moduleNav[id];
+  const isCentral=(id:string)=>id.startsWith('marketing')||['overview','records','health','cases'].includes(id)||!!moduleNav[id];
   const go = (id: string, target?:{module:AdminModule;id:string}) => {
     if(actionLock.current)return;
+    if(marketingDirty&&id!==section&&!window.confirm(mt.leave))return;
+    if(id!==section)setMarketingDirty(false);
     const show=()=>{if(moduleNav[id]){setRegistryModule(moduleNav[id]);setSection('records');}else setSection(id as Section);if(id==='cases')setCaseTarget(target);if(id==='overview')setSummaryRevision(v=>v+1);setShowForm(false);setFeedback(null);};
     const mode=isCentral(id)?'shell':'legacy';
     if(appStore.getAdminMode()===mode){show();return;}
@@ -208,6 +218,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   );
   const moduleIcons:Partial<Record<AdminModule,React.ReactNode>>={users:<Users size={18}/>,rooms:<BedDouble size={18}/>,rentals:<House size={18}/>,rentalInquiries:<MessageSquare size={18}/>,employers:<BriefcaseBusiness size={18}/>,seekers:<UserRound size={18}/>,applications:<ClipboardList size={18}/>,tourProviders:<Compass size={18}/>,tourBookings:<CalendarDays size={18}/>,serviceRequests:<Inbox size={18}/>,categories:<ListChecks size={18}/>,translations:<Languages size={18}/>,media:<ImageIcon size={18}/>,activity:<Activity size={18}/>};
   const nav = [
+    ...Object.entries({marketing:'overview','marketing-campaigns':'campaigns','marketing-banners':'banners','marketing-popups':'popups','marketing-announcements':'announcements','marketing-analytics':'analytics','marketing-archive':'archived'}).map(([id,label])=>({id,label:mt[label as MarketingKey],icon:<Tag size={17}/>})),
     {id:"records",label:ct.records,icon:<Search size={17}/>},
     {id:"health",label:ct.health,icon:<Activity size={17}/>},
     {id:"cases",label:ct.cases,icon:<Activity size={17}/>},
@@ -353,8 +364,8 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
           maxUses: Number(couponForm.maximum),
           usedCount: 0,
           active: true,
-          startsAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(),
+          startsAt: fromYerevanInput(couponForm.starts),
+          expiresAt: fromYerevanInput(couponForm.expires),
           description: couponForm.description,
         }),
       () => {
@@ -471,6 +482,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
         {section === "health" && <CentralAdminHealth/>}
         {section === "cases" && <CentralAdminCases key={caseTarget?caseTarget.module+':'+caseTarget.id:'all-cases'} target={caseTarget}/>}
         {section === "settings" && <PlatformSettings/>}
+        {section.startsWith('marketing')&&<MarketingAdmin section={section} onDirtyChange={setMarketingDirty} onCoupons={()=>go('coupons')}/>}
         {section === "bookings" && (
           <>
             {sectionHeader(t.bookings)}
@@ -744,6 +756,8 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
                         />
                       </Field>
                     ))}
+                    <Field label={mt.start}><input type="datetime-local" className="field w-full" required value={couponForm.starts} onChange={e=>setCouponForm({...couponForm,starts:e.target.value})}/></Field>
+                    <Field label={mt.end}><input type="datetime-local" className="field w-full" required value={couponForm.expires} onChange={e=>setCouponForm({...couponForm,expires:e.target.value})}/></Field>
                   </div>
                   {formActions}
                 </fieldset>

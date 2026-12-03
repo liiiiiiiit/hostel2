@@ -7,8 +7,9 @@ export const adminNavigationGroups = [
  {id:'recruitment',items:['records-employers','records-seekers','jobs','records-applications','providers']},
  {id:'tours',items:['records-tour-providers','tours','records-tour-bookings']},
  {id:'services',items:['service-providers','services','records-categories','records-service-requests']},
- {id:'content',items:['moderation','articles','records-translations','reviews','media']},
- {id:'finance',items:['finance','coupons']},
+ {id:'content',items:['moderation','articles','records-translations','reviews']},
+ {id:'marketing',items:['marketing','marketing-campaigns','coupons','marketing-banners','marketing-popups','marketing-announcements','media','marketing-analytics','marketing-archive']},
+ {id:'finance',items:['finance']},
  {id:'support',items:['cases']},
  {id:'system',items:['records','settings','audit','health','profile','demo']},
 ] as const;

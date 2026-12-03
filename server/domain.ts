@@ -357,6 +357,7 @@ export class Store {
     isLowerBunkRequested?: boolean;
     isImmediateArrival?: boolean;
     couponCode?: string;
+    expectedFinalAmountAMD?:number;
   }): { success: boolean; booking?: Booking; error?: string } {
     if (data.acceptedTerms !== true) return { success:false, error:'پذیرش شرایط رزرو الزامی است.' };
     const requestFingerprint=createHash('sha256').update(JSON.stringify([this.state.currentUser?.id??null,data.hostelId,data.roomTypeId,data.guestName.trim(),data.contactType,data.guestContact.trim(),data.checkIn,data.checkOut,data.guestsCount,data.quantity,data.estimatedArrivalTime??null,data.specialRequests??null,!!data.isLowerBunkRequested,!!data.isImmediateArrival,data.couponCode?.trim().toUpperCase()??null,data.language??'fa',data.actualArrivalDate??null,data.arrivalMode??null,data.selectedServiceIds??[],data.source??'website',data.searchContext??null])).digest('hex');
@@ -445,6 +446,7 @@ export class Store {
     });
 
     if (!pricing.isValidDates) return { success: false, error: pricing.errorMessage };
+    if(data.expectedFinalAmountAMD!==undefined&&data.expectedFinalAmountAMD!==pricing.finalAmountToPayOnArrival)return {success:false,error:'اطلاعات یا قیمت تغییر کرده است؛ شرایط جدید را بررسی کنید.'};
     if(pricing.discountSource!=='coupon')appliedCoupon=null;
     if (appliedCoupon) appliedCoupon.usedCount += 1;
     const bookingId = this.uuid();

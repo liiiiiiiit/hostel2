@@ -7,6 +7,7 @@ import { isPublicTour } from '../utils/tour-visibility';
 import { isPublicService } from '../utils/service-workflow';
 import { StayCarousel } from '../components/StayCarousel';
 import { HeroCarousel } from '../components/HeroCarousel';
+import type {PublicCampaign} from '../types/marketing';
 import { stayExperience } from '../i18n/stayExperience';
 import { StayPhoto } from '../components/StayPhoto';
 import { homeExperience } from '../i18n/homeExperience';
@@ -23,6 +24,7 @@ import { ContentLoading } from '../components/ContentLoading';
 import { loadingText } from '../i18n/loading';
 
 interface Props {
+  campaigns?:PublicCampaign[];
   loading?: boolean;
   unavailable?: boolean;
   currentLang: AppLanguage;
@@ -38,7 +40,7 @@ interface Props {
   getHostelRating: (hostelId: string) => { avg: number; count: number };
 }
 
-export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false }) => {
+export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false,campaigns=[] }) => {
   const text = publicSiteText(currentLang);
   const ux = homeExperience(currentLang);
   const listings = homeListings[currentLang], jobCopy = jobsText[currentLang], tourCopy = toursText[currentLang];
@@ -80,7 +82,7 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
   return <div className="home-experience pb-3">
     <section className="discovery-hero">
       <div className="discovery-hero-inner">
-        <div className="discovery-visual"><HeroCarousel language={currentLang} onNavigate={onNavigate} /></div>
+        <div className="discovery-visual"><HeroCarousel language={currentLang} onNavigate={onNavigate} campaigns={campaigns} /></div>
 
     <div className="discovery-search">
       <div className="search-panel bg-white p-4 sm:p-6">

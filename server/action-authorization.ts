@@ -52,3 +52,4 @@ group('services.provide','saveServiceBusiness saveProviderService updateProvider
 group('platform.admin','reviewServiceVerification');
 
 group('platform.admin','adminRecordPrivateReport adminExport adminPreviewImport adminCommitImport adminPrepareBulk adminApplyBulk adminCreateCase adminResolveCase adminReadActivity adminDeleteMedia');
+group('platform.admin','saveMarketingCampaign');
