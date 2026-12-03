@@ -50,6 +50,11 @@ jobs:
           BROWSER_PATH: /usr/bin/google-chrome
           BROWSER_ARTIFACTS_DIR: test-artifacts/task-22
         run: node --import tsx scripts/frontend-qa-browser.mjs
+      - name: Redesigned admin workspace (Chromium)
+        env:
+          BROWSER_PATH: /usr/bin/google-chrome
+          BROWSER_ARTIFACTS_DIR: test-artifacts/task-25
+        run: node --import tsx scripts/admin-redesign-browser.mjs
       - name: Isolated schema health check
         env:
           DATABASE_URL: file:${{ runner.temp }}/hostel2-ci-check.db
@@ -105,6 +110,11 @@ jobs:
         env:
           BROWSER_ARTIFACTS_DIR: test-artifacts/ipad
         run: npm run test:ipad
+      - name: Redesigned admin workspace (WebKit)
+        env:
+          QA25_ENGINE: webkit
+          BROWSER_ARTIFACTS_DIR: test-artifacts/ipad/task-25
+        run: node --import tsx scripts/admin-redesign-browser.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
@@ -129,6 +139,11 @@ jobs:
           QA22_ENGINE: firefox
           BROWSER_ARTIFACTS_DIR: test-artifacts/task-22-firefox
         run: node --import tsx scripts/frontend-qa-browser.mjs
+      - name: Redesigned admin workspace (Firefox)
+        env:
+          QA25_ENGINE: firefox
+          BROWSER_ARTIFACTS_DIR: test-artifacts/task-22-firefox/task-25
+        run: node --import tsx scripts/admin-redesign-browser.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ !cancelled() }}
         with:

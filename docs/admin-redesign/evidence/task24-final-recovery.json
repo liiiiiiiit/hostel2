@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "users": 73,
+    "user_credentials": 73,
+    "properties": 46,
+    "room_types": 67,
+    "bookings": 63,
+    "rental_inquiries": 32,
+    "job_postings": 35,
+    "job_applications": 83,
+    "tour_listings": 21,
+    "tour_bookings": 41,
+    "service_listings": 44,
+    "service_requests": 32,
+    "reviews": 40,
+    "coupons": 14,
+    "articles": 29,
+    "media_assets": 4,
+    "job_seeker_documents": 5,
+    "finance_entries": 0,
+    "audit_logs": 438,
+    "content_moderation": 199,
+    "outbox": 15,
+    "rental_owner_accounts": 11,
+    "service_provider_accounts": 6
+  },
+  "workerExit": 0,
+  "wholeArchiveVerified": true,
+  "mediaBytesEqual": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "archiveFingerprint": "de9d7df9577be2f983784b02d41d7414991dbd65af2cdc6ee220e63c64d311ac"
+}

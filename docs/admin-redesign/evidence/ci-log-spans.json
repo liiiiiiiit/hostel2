@@ -1,0 +1,75 @@
+{
+  "description": "Elapsed from first and last timestamps in decoded workflow job logs; not runner queue or per-test time.",
+  "codeSha": "226fccb9f8761db7fabc189355ef9a93e3134aee",
+  "jobs": [
+    {
+      "id": 143996231676,
+      "first": "2026-12-03T03:54:29.0373303Z",
+      "last": "2026-12-03T03:59:52.8357773Z",
+      "span": 324,
+      "passed": "PASS QA25 webkit: 208 viewport/locale/theme checks; navigation search, group and compact preference persistence, real server page size, filter reset, semantic table, drawer keyboard/Escape/focus, environment and no uncaught errors."
+    },
+    {
+      "id": 143996232040,
+      "first": "2026-12-03T03:54:28.6852635Z",
+      "last": "2026-12-03T03:56:22.8934282Z",
+      "span": 114,
+      "passed": "PASS QA25 firefox: 208 viewport/locale/theme checks; navigation search, group and compact preference persistence, real server page size, filter reset, semantic table, drawer keyboard/Escape/focus, environment and no uncaught errors."
+    },
+    {
+      "id": 143996232080,
+      "first": "2026-12-03T03:54:29.0224189Z",
+      "last": "2026-12-03T03:59:11.2596162Z",
+      "span": 282
+    },
+    {
+      "id": 143996232137,
+      "first": "2026-12-03T03:54:28.7389398Z",
+      "last": "2026-12-03T03:58:24.1884989Z",
+      "span": 235
+    },
+    {
+      "id": 143996232154,
+      "first": "2026-12-03T03:54:28.3012027Z",
+      "last": "2026-12-03T03:59:11.5872141Z",
+      "span": 283,
+      "passed": "PASS QA25 chromium: 208 viewport/locale/theme checks; navigation search, group and compact preference persistence, real server page size, filter reset, semantic table, drawer keyboard/Escape/focus, environment and no uncaught errors."
+    },
+    {
+      "id": 143996232242,
+      "first": "2026-12-03T03:54:28.3980627Z",
+      "last": "2026-12-03T03:58:55.1462823Z",
+      "span": 267
+    },
+    {
+      "id": 143996232257,
+      "first": "2026-12-03T03:54:28.5648108Z",
+      "last": "2026-12-03T03:58:57.8835112Z",
+      "span": 269
+    },
+    {
+      "id": 143996232107,
+      "first": "2026-12-03T03:54:29.6558662Z",
+      "last": "2026-12-03T03:55:27.0312754Z",
+      "span": 57
+    },
+    {
+      "id": 143996232751,
+      "first": "2026-12-03T03:54:29.2069145Z",
+      "last": "2026-12-03T03:59:58.6548407Z",
+      "span": 329
+    },
+    {
+      "id": 143996231903,
+      "first": "2026-12-03T03:54:28.7204715Z",
+      "last": "2026-12-03T03:55:14.5645141Z",
+      "span": 46
+    },
+    {
+      "id": 143996232277,
+      "first": "2026-12-03T03:54:29.1609617Z",
+      "last": "2026-12-03T03:55:11.3892305Z",
+      "span": 42
+    }
+  ]
+}

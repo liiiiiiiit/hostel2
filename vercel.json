@@ -35,7 +35,8 @@
       "codex/qa-task-21-central-admin-20261130": false,
       "codex/qa-task-22-frontend-20261130": false,
       "codex/qa-task-23-performance-20261202": false,
-      "codex/qa-task-24-final-acceptance-20261202": false
+      "codex/qa-task-24-final-acceptance-20261202": false,
+      "codex/task-25-admin-ui-ux-redesign": false
     }
   },
   "rewrites": [
