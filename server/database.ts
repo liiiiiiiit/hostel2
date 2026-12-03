@@ -1,4 +1,5 @@
 import {migrateRelease} from './release-storage.js';
+import {migrateMarketing} from './marketing-storage.js';
 import {migrateCentralAdmin} from './central-admin-storage.js';
 import {migrateServiceProviders} from './service-provider-storage.js';
 import {migrateRentalOwners} from './rental-owner-storage.js';
@@ -57,7 +58,7 @@ export class Database {
     if (databaseUrl.startsWith('file:') && !/^file::memory:|[?&]mode=memory(?:&|$)/i.test(databaseUrl))
       this.localWriterConfig = { url: databaseUrl, authToken };
     this.writeQueue = databaseWriteQueue(databaseUrl);
-    this.ready = this.writeQueue.run(async () => { if((url??'file:').startsWith('file:'))await this.client.execute('PRAGMA busy_timeout=5000'); await guardMigrations(this.client,options.migrationBackup); await ensureDatabaseEnvironment(this.client); await this.initialize(options); await this.client.batch([jobTable, applicationTable, tourTable, tourBookingTable], 'write'); await migrateProviders(this.client); await migrateServices(this.client); await migrateMediaCleanup(this.client); await migrateAuthorization(this.client); await migrateJobSeekers(this.client); await migrateRecruitment(this.client); await migrateModeration(this.client); await migrateRentalOwners(this.client); await migrateServiceProviders(this.client); await migrateCentralAdmin(this.client); await migrateRelease(this.client); });
+    this.ready = this.writeQueue.run(async () => { if((url??'file:').startsWith('file:'))await this.client.execute('PRAGMA busy_timeout=5000'); await guardMigrations(this.client,options.migrationBackup); await ensureDatabaseEnvironment(this.client); await this.initialize(options); await this.client.batch([jobTable, applicationTable, tourTable, tourBookingTable], 'write'); await migrateProviders(this.client); await migrateServices(this.client); await migrateMediaCleanup(this.client); await migrateAuthorization(this.client); await migrateJobSeekers(this.client); await migrateRecruitment(this.client); await migrateModeration(this.client); await migrateRentalOwners(this.client); await migrateServiceProviders(this.client); await migrateCentralAdmin(this.client); await migrateRelease(this.client); await migrateMarketing(this.client); });
     this.queue = this.ready.catch(() => {});
   }
   async waitUntilReady(): Promise<void> { await this.ready; }

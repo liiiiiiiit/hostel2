@@ -29,9 +29,10 @@ test('QA branches are local/CI-only and the baseline branch disables hosted depl
  const performanceBranch='codex/qa-task-23-performance-20261202';
  const acceptanceBranch='codex/qa-task-24-final-acceptance-20261202';
  const redesignBranch='codex/task-25-admin-ui-ux-redesign';
+ const marketingBranch='codex/task-26-marketing-promotions-campaigns';
  const deployments=JSON.parse(await readFile('vercel.json','utf8')).git.deploymentEnabled;
- for(const name of [branch,publishedBranch,securityBranch,hostelBranch,rentalBranch,recruitmentBranch,tourBranch,serviceBranch,centralBranch,frontendBranch,performanceBranch,acceptanceBranch,redesignBranch])assert.equal(deployments[name],false);
- for(const VERCEL_GIT_COMMIT_REF of [branch,publishedBranch,securityBranch,hostelBranch,rentalBranch,recruitmentBranch,tourBranch,serviceBranch,centralBranch,frontendBranch,performanceBranch,acceptanceBranch,redesignBranch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
+ for(const name of [branch,publishedBranch,securityBranch,hostelBranch,rentalBranch,recruitmentBranch,tourBranch,serviceBranch,centralBranch,frontendBranch,performanceBranch,acceptanceBranch,redesignBranch,marketingBranch])assert.equal(deployments[name],false);
+ for(const VERCEL_GIT_COMMIT_REF of [branch,publishedBranch,securityBranch,hostelBranch,rentalBranch,recruitmentBranch,tourBranch,serviceBranch,centralBranch,frontendBranch,performanceBranch,acceptanceBranch,redesignBranch,marketingBranch,'codex/qa-task-02-example'])assert.throws(()=>assertRuntimeEnvironment({VERCEL:'1',VERCEL_GIT_COMMIT_REF,APP_ENV:'production'}),/VPS-only/);
  assert.equal(assertRuntimeEnvironment({APP_ENV:'testing',VERCEL_GIT_COMMIT_REF:branch}),'testing');
 });
 test('staging rejects production/remote paths, shared credentials, unsafe cookies, origin/port mistakes and demo identities',()=>{

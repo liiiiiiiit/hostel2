@@ -1,4 +1,5 @@
 import {releaseHeaders} from './release-http.js';
+import {marketingInput,saveMarketingCampaign,adminCampaigns,adminCampaignQuery,publicCampaigns,publicCampaignQuery,couponContext,enforceCampaignCoupon,campaignQuoteBase,enforceCampaignAmendment} from './marketing.js';
 import {administrationClientState} from './repository.js';
 import {centralAdminSchemas,centralAdminAction} from './central-admin.js';
 import {mountCentralAdmin} from './central-admin-routes.js';
@@ -57,6 +58,7 @@ const scores = z.object({ cleanliness: z.number().int().min(1).max(5), safety: z
 const coordinates = z.object({ lat: z.number().finite().min(-90).max(90), lng: z.number().finite().min(-180).max(180) });
 
 export const schemas = {
+  saveMarketingCampaign:z.tuple([marketingInput]),
   setAccountAccess:z.tuple([accessInput]),
   ...serviceActionSchemas,
   ...seekerActionSchemas,
@@ -80,18 +82,19 @@ export const schemas = {
   translateText:z.tuple([z.string().trim().min(1).max(2000),z.enum(['auto','fa','en','ru','hy']),z.enum(['fa','en','ru','hy'])]),
   login: z.tuple([email, password]), logout: z.tuple([]),
   registerTraveler: z.tuple([text, email, optionalText.nullable(), password]),
-  createBooking: z.tuple([z.object({ acceptedTerms:z.literal(true), expectedHostelUpdatedAt:z.string().min(1).max(100), idempotencyKey:z.uuid(), language:z.enum(['fa','en','ru','hy']).optional(),searchContext:z.object({city:text.optional(),district:text.optional(),type:z.string().max(50).optional(),budget:z.number().min(0).max(100000000000).optional(),amenities:z.array(z.enum(['kitchen','metro','monthly','24h','elevator','coworking','tonight'])).max(10).optional()}).optional(),actualArrivalDate:date.optional(),arrivalMode:z.enum(['previous_night','standard','early_check_in']).optional(),selectedServiceIds:z.array(text).max(30).optional(), hostelId: text, roomTypeId: text, guestName: text, contactType: z.enum(['phone','email']), guestContact: text, checkIn: date, checkOut: date, guestsCount: positive, quantity: positive, estimatedArrivalTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(), specialRequests: optionalText, isLowerBunkRequested: z.boolean().optional(), isImmediateArrival: z.boolean().optional(), couponCode: optionalText }).refine(value => calculateNights(value.checkIn, value.checkOut) >= 1 && calculateNights(value.checkIn, value.checkOut) <= 90 && value.checkIn >= (value.arrivalMode==='previous_night'&&value.actualArrivalDate===yerevanToday()?addCalendarDays(yerevanToday(),-1):yerevanToday()) && value.checkOut <= addCalendarDays(yerevanToday(),89), 'Invalid stay dates').refine(value => value.contactType !== 'email' || z.email().safeParse(value.guestContact).success, 'Invalid contact')]),
+  createBooking: z.tuple([z.object({ acceptedTerms:z.literal(true), expectedHostelUpdatedAt:z.string().min(1).max(100), idempotencyKey:z.uuid(), language:z.enum(['fa','en','ru','hy']).optional(),searchContext:z.object({city:text.optional(),district:text.optional(),type:z.string().max(50).optional(),budget:z.number().min(0).max(100000000000).optional(),amenities:z.array(z.enum(['kitchen','metro','monthly','24h','elevator','coworking','tonight'])).max(10).optional()}).optional(),actualArrivalDate:date.optional(),arrivalMode:z.enum(['previous_night','standard','early_check_in']).optional(),selectedServiceIds:z.array(text).max(30).optional(), hostelId: text, roomTypeId: text, guestName: text, contactType: z.enum(['phone','email']), guestContact: text, checkIn: date, checkOut: date, guestsCount: positive, quantity: positive, estimatedArrivalTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(), specialRequests: optionalText, isLowerBunkRequested: z.boolean().optional(), isImmediateArrival: z.boolean().optional(), couponCode: optionalText, expectedFinalAmountAMD:z.number().int().nonnegative().optional() }).refine(value => calculateNights(value.checkIn, value.checkOut) >= 1 && calculateNights(value.checkIn, value.checkOut) <= 90 && value.checkIn >= (value.arrivalMode==='previous_night'&&value.actualArrivalDate===yerevanToday()?addCalendarDays(yerevanToday(),-1):yerevanToday()) && value.checkOut <= addCalendarDays(yerevanToday(),89), 'Invalid stay dates').refine(value => value.contactType !== 'email' || z.email().safeParse(value.guestContact).success, 'Invalid contact')]),
   updateBookingStatus: z.tuple([text, status, optionalText]),
   cancelBookingByGuest: z.tuple([text, z.string().trim().min(1).max(1000)]), reportEntranceIssue: z.tuple([text, z.string().max(2000)]),
   submitReview: z.tuple([text, z.number().int().min(1).max(5), z.string().trim().min(1).max(3000), scores.optional()]),
   createRentalInquiry: z.tuple([z.object({ requestId:z.uuid().optional(),shareWithOwner:z.boolean().optional(), propertyId: text, guestName: text, contact: text.refine(rentalContactIsValid,'Invalid contact'), requestType: z.enum(['rent','visit']), desiredStartDate: date.optional(), desiredDurationText: optionalText, proposedVisitDate: optionalText, residentsCount: positive, notes: optionalText })]),
   setCapacity: z.tuple([text, text, date, z.number().int().min(0).max(100)]),
   setVerification: z.tuple([z.enum(['hostel','rental']), text, z.boolean(), z.string().max(1000)]),
-  checkCoupon: z.tuple([text, z.number().min(0)]),
+  checkCoupon: z.tuple([text, z.number().min(0),couponContext.optional()]),
   saveHostel: z.tuple([hostelSchema, z.string().min(1).max(100).optional()]), saveRental: z.tuple([rentalSchema, z.string().min(1).max(100).optional()]), setHostelStatus: z.tuple([text, z.enum(['draft','published','hidden','archived'])]), setRentalStatus: z.tuple([text, z.enum(['draft','published','hidden','archived'])]), toggleHostelPublished: z.tuple([text]), toggleRentalAvailability: z.tuple([text]),
   createHostelManager: z.tuple([z.object({ name: text, email, initialPassword: password, phone: optionalText, assignedHostelIds: z.array(text).min(1) })]),
   toggleManagerActive: z.tuple([text]),
   addCoupon: z.tuple([z.object({ code: text, percent: z.number().min(0).max(100), minAmountAMD: z.number().min(0), maxUses: z.number().int().min(0), usedCount: z.literal(0), active: z.boolean(), startsAt: text, expiresAt: text, description: z.string().max(1000) })]),
+  editCoupon:z.tuple([z.object({code:text,percent:z.number().min(0).max(100),minAmountAMD:z.number().min(0),maxUses:z.number().int().min(0),usedCount:z.number().int().min(0),active:z.boolean(),startsAt:text,expiresAt:text,description:z.string().max(1000)}),z.object({percent:z.number().min(0).max(100),minAmountAMD:z.number().min(0),maxUses:z.number().int().min(0),startsAt:text,expiresAt:text,description:z.string().max(1000)})]),
   toggleCoupon: z.tuple([text]), deleteCoupon: z.tuple([text]),
   moderateReview: z.tuple([text, z.enum(['approved','rejected']), optionalText]),
   updateRentalInquiryStatus: z.tuple([text, z.enum(['pending_review','coordinating','proposed_terms','agreed','rejected','cancelled','completed']), optionalText]),
@@ -131,6 +134,8 @@ export function createApi(database: Database) {
   mountRentalOwnerMedia(app,database,session);
   mountJobSeekerRoutes(app,database,session);
   mountCentralAdmin(app,database,session);
+  app.get('/api/marketing',async(req,res,next)=>{try{const q=publicCampaignQuery.parse(req.query);res.set('Cache-Control','no-store').json(await database.sqlTransaction(tx=>publicCampaigns(tx,q),'read'));}catch(e){next(e);}});
+  app.get('/api/admin/marketing',async(req,res,next)=>{try{const q=adminCampaignQuery.parse(req.query);res.set('Cache-Control','no-store').json(await database.sqlTransaction(async tx=>adminCampaigns(tx,await session(req,tx),q),'read'));}catch(e){next(e);}});
   mountServiceProviderRoutes(app,database,session);
   mountServiceRoutes(app,database,session);
   mountDemoRoutes(app,database,session);
@@ -210,7 +215,7 @@ export function createApi(database: Database) {
         const rate = (await tx.execute({ sql: 'SELECT count,expires_at FROM rate_limits WHERE key=?', args: [bucket] })).rows[0];
         return { count: Number(rate.count), retryAfter: Math.max(1, Math.ceil((Number(rate.expires_at) - now) / 1000)) };
       });
-      const max = ['login','registerTraveler','translateText','requestPasswordRecovery','resetPassword','requestEmailVerification','verifyEmail','changePassword'].includes(envelope.action) ? 10 : ['requestService','applyForJob','bookTour','createBooking','createRentalInquiry'].includes(envelope.action) ? 5 : 60;
+      const max = ['login','registerTraveler','translateText','requestPasswordRecovery','resetPassword','requestEmailVerification','verifyEmail','changePassword','checkCoupon'].includes(envelope.action) ? 10 : ['requestService','applyForJob','bookTour','createBooking','createRentalInquiry'].includes(envelope.action) ? 5 : 60;
       if (limit.count > max) {
         res.set('Retry-After', String(limit.retryAfter)).status(429).json({ success: false, error: localizeError('تعداد درخواست زیاد است؛ یک دقیقه صبر کنید.', req.headers['x-app-language']) });
         return;
@@ -225,9 +230,10 @@ export function createApi(database: Database) {
         const before = new Map(state.bookings.map(b => [b.id, b.status]));
         store.expirePendingBookings();
         if(envelope.action==='createBooking') {
-          const input=args[0] as {hostelId:string;idempotencyKey:string};
-          if(!(await tx.execute({sql:'SELECT id FROM bookings WHERE idempotency_key=?',args:[input.idempotencyKey]})).rows.length)await assertModerationVisible(tx,'hostel',input.hostelId);
+          const input=args[0] as z.infer<typeof schemas.createBooking>[0];
+          if(!(await tx.execute({sql:'SELECT id FROM bookings WHERE idempotency_key=?',args:[input.idempotencyKey]})).rows.length){await assertModerationVisible(tx,'hostel',input.hostelId);if(input.couponCode&&await enforceCampaignCoupon(tx,actor,input.couponCode,input)&&input.expectedFinalAmountAMD===undefined)throw new Error('اطلاعات یا قیمت تغییر کرده است؛ شرایط جدید را بررسی کنید.');}
         }
+        if(envelope.action==='deleteCoupon'&&(await tx.execute({sql:'SELECT 1 FROM marketing_campaigns WHERE coupon_code=? COLLATE NOCASE',args:[String(args[0])]})).rows.length)throw new Error('اطلاعات واردشده معتبر نیست.');
         let rentalRetry: {keyHash:string;fingerprint:string}|undefined;
         if(envelope.action==='createRentalInquiry'){
           const input=args[0] as z.infer<typeof schemas.createRentalInquiry>[0];
@@ -265,6 +271,8 @@ export function createApi(database: Database) {
           const token = parseCookies(req.headers.cookie)[cookieName];
           if (token) await tx.execute({ sql: 'DELETE FROM sessions WHERE token_hash=?', args: [digest(token)] });
           res.cookie(cookieName, '', { httpOnly: true, secure: secureCookie, sameSite: 'lax', path: '/', maxAge: 0 });
+        } else if(envelope.action==='saveMarketingCampaign'){
+          actionResult=await saveMarketingCampaign(tx,actor,args[0] as z.infer<typeof marketingInput>);
         } else if(envelope.action in centralAdminSchemas){
           actionResult=await centralAdminAction(tx,actor,envelope.action as keyof typeof centralAdminSchemas,args);
         } else if(envelope.action in serviceProviderSchemas){
@@ -306,13 +314,17 @@ export function createApi(database: Database) {
           if(!actor)res.cookie(cookieName,'',{httpOnly:true,secure:secureCookie,sameSite:'lax',path:'/',maxAge:0});
         } else if(envelope.action in operationSchemas){
           actionResult=await operate(store,envelope.action as keyof typeof operationSchemas,args);
+          if(actionResult.success&&envelope.action==='requestBookingChange'&&actionResult.proposal){const p=actionResult.proposal,b=store.getState().bookings.find(b=>b.id===p.bookingId);if(b?.couponCode&&p.pricing.discountSource==='coupon')await enforceCampaignAmendment(tx,b.couponCode,b.hostelId,b.roomTypeId,p.checkIn,p.checkOut,p.pricing.breakdown.accommodationAMD);}
+          if(actionResult.success&&envelope.action==='applyBookingChange'){const p=store.getState().bookingChanges?.find(p=>p.id===args[0]),b=store.getState().bookings.find(b=>b.id===p?.bookingId);if(b?.couponCode)await enforceCampaignAmendment(tx,b.couponCode,b.hostelId,b.roomTypeId,b.checkIn,b.checkOut,b.baseAmountAMD);}
         } else if(envelope.action==='translateText'){
           const [text,source,target]=args as [string,'auto'|'fa'|'en'|'ru'|'hy','fa'|'en'|'ru'|'hy'];
           return {success:true,translationInput:{text,source,target}};
         } else if (envelope.action === 'checkCoupon') {
           const { validateCoupon } = await import('../src/utils/pricing.js');
           const coupon = state.coupons.find(c => c.code.toUpperCase() === String(args[0]).trim().toUpperCase());
-          const checked = validateCoupon(String(args[0]), Number(args[1]), coupon);
+          const ctx=args[2] as z.infer<typeof couponContext>|undefined;
+          const bound=await enforceCampaignCoupon(tx,actor,String(args[0]),ctx);
+          const checked = validateCoupon(String(args[0]),bound&&ctx?await campaignQuoteBase(tx,ctx):Number(args[1]), coupon);
           actionResult = { success: checked.valid, error: checked.valid ? undefined : checked.message, coupon: checked.valid ? coupon : undefined };
         } else if (envelope.action === 'sendNotifications') {
           if (actor?.role !== 'admin') { res.status(403); return { success: false, error: 'دسترسی مجاز نیست.' }; }

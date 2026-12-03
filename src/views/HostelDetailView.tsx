@@ -2,6 +2,7 @@ import { createRequestId } from '../utils/request-id';
 import { stayExperience } from '../i18n/stayExperience';
 import {workflowText} from '../i18n/workflows';
 import { pricingText } from '../i18n/pricing';
+import {marketingText} from '../i18n/marketing';
 import { requiredUnits, occupancyIsValid } from '../utils/occupancy';
 import { propertyText } from '../i18n/properties';
 import { PropertyGallery } from '../components/PropertyGallery';
@@ -356,6 +357,7 @@ export const HostelDetailView: React.FC<Props> = ({
   const [couponSuccess, setCouponSuccess] = useState('');
   const [couponError, setCouponError] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
+  const [validatedContext,setValidatedContext]=useState('');
 
   // Submission
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -372,6 +374,8 @@ export const HostelDetailView: React.FC<Props> = ({
   }, [hostel, checkIn, checkOut, selectedRoomTypeId,guestsCount]);
 
   const selectedRoom = hostel.roomTypes.find(rt => rt.id === selectedRoomTypeId) || hostel.roomTypes[0];
+  const couponContextKey=JSON.stringify([hostel.id,selectedRoom?.id,checkIn,checkOut,quantity]);
+  const couponNeedsReview=!!appliedCouponCode&&validatedContext!==couponContextKey;
 
   useEffect(()=>{if(selectedRoom)setQuantity(requiredUnits(selectedRoom,guestsCount)??1);},[selectedRoom?.id,guestsCount]);
 
@@ -411,7 +415,7 @@ export const HostelDetailView: React.FC<Props> = ({
     if (couponBusy) return;
     setCouponBusy(true);
     const response = await appStore.checkCoupon(clean,
-      accommodationQuote.baseAmount);
+      accommodationQuote.baseAmount,{hostelId:hostel.id,roomTypeId:selectedRoom?.id??'',checkIn,checkOut,quantity});
     setCouponBusy(false);
     if (!response.success || !response.coupon) {
       setAppliedCouponCode(''); setValidatedCoupon(undefined); setCouponError(response.error || 'کد معتبر نیست.'); return;
@@ -420,12 +424,14 @@ export const HostelDetailView: React.FC<Props> = ({
 
     setAppliedCouponCode(clean);
     setValidatedCoupon(response.coupon);
+    setValidatedContext(couponContextKey);
     setCouponSuccess(`Coupon applied (${result.discountPercent}% off)`);
   };
 
   const handleRemoveCoupon = () => {
     setAppliedCouponCode('');
     setValidatedCoupon(undefined);
+    setValidatedContext('');
     setCouponInput('');
     setCouponSuccess('');
     setCouponError('');
@@ -478,6 +484,7 @@ export const HostelDetailView: React.FC<Props> = ({
         isLowerBunkRequested,
         specialRequests,
         couponCode: appliedCouponCode || undefined,
+        expectedFinalAmountAMD: appliedCouponCode?pricing.finalAmountToPayOnArrival:undefined,
       });
 
       if (result.success && result.booking) {
@@ -554,12 +561,12 @@ export const HostelDetailView: React.FC<Props> = ({
             {arrivalAnalysis.isEarlyMorning && <details className="rounded-xl p-3 bg-amber-50 text-sm text-amber-950"><summary className="cursor-pointer font-medium">{tr.overnightTitle}</summary><p className="pt-2 leading-relaxed">{tr.overnightDesc}</p></details>}
             <div className="border-t border-slate-100 pt-4 space-y-3"><h3 className="booking-step"><span>2</span>{design.details}</h3><label htmlFor="booking-name" className="block text-sm">{tr.fullName}<input id="booking-name" autoComplete="name" className="field mt-2" required placeholder="Ali / John" value={guestName} onChange={event=>setGuestName(event.target.value)}/></label><div className="flex justify-between gap-2 text-sm"><label htmlFor="booking-contact">{copy.contact}</label><div className="flex gap-3"><button type="button" aria-pressed={contactType==='phone'} className={contactType==='phone'?'text-emerald-800 font-semibold':'text-slate-400'} onClick={()=>setContactType('phone')}>{tr.phoneTab}</button><button type="button" aria-pressed={contactType==='email'} className={contactType==='email'?'text-emerald-800 font-semibold':'text-slate-400'} onClick={()=>setContactType('email')}>{tr.emailTab}</button></div></div><input id="booking-contact" className="field ltr-isolate" autoComplete={contactType==='phone'?'tel':'email'} required type={contactType==='phone'?'tel':'email'} placeholder={contactType==='phone'?'+374 91 ...':'name@example.com'} value={guestContact} onChange={event=>setGuestContact(event.target.value)}/></div>
             <details className="border-t border-slate-100 pt-4"><summary className="text-sm cursor-pointer font-medium">{copy.requests} <span className="text-slate-400 font-normal">· {copy.optional}</span></summary><div className="pt-4 space-y-3"><label className="flex gap-2 text-sm"><input type="checkbox" checked={isLowerBunkRequested} onChange={event=>setIsLowerBunkRequested(event.target.checked)}/>{tr.lowerBunk}</label><label className="block text-sm" htmlFor="booking-note">{tr.specialRequests}<textarea id="booking-note" className="field mt-2" rows={2} value={specialRequests} onChange={event=>setSpecialRequests(event.target.value)}/></label></div></details>
-            <details className="border-t border-slate-100 pt-4"><summary className="text-sm cursor-pointer font-medium">{copy.coupon}</summary><div className="pt-3 space-y-2">{!appliedCouponCode ? <div className="flex gap-2"><label htmlFor="booking-coupon" className="sr-only">{copy.coupon}</label><input id="booking-coupon" className="field min-w-0 uppercase" placeholder="WELCOME10" value={couponInput} onChange={event=>setCouponInput(event.target.value)}/><button type="button" disabled={couponBusy} onClick={handleApplyCoupon} className="button-secondary">{couponBusy?'…':tr.apply}</button></div> : <div className="flex justify-between gap-3 text-sm text-emerald-800"><span>{appliedCouponCode} · {discountPercent}%</span><button type="button" className="underline" onClick={handleRemoveCoupon}>{tr.removeCoupon}</button></div>}{couponError && <p role="alert" className="text-xs text-red-700">{couponError}</p>}{appliedCouponCode && !couponValidation.valid && <p role="alert" className="text-xs text-red-700">{couponValidation.message}</p>}</div></details>
+            <details className="border-t border-slate-100 pt-4"><summary className="text-sm cursor-pointer font-medium">{copy.coupon}</summary><div className="pt-3 space-y-2">{!appliedCouponCode ? <div className="flex gap-2"><label htmlFor="booking-coupon" className="sr-only">{copy.coupon}</label><input id="booking-coupon" className="field min-w-0 uppercase" placeholder="WELCOME10" value={couponInput} onChange={event=>setCouponInput(event.target.value)}/><button type="button" disabled={couponBusy} onClick={handleApplyCoupon} className="button-secondary">{couponBusy?'…':tr.apply}</button></div> : <div className="flex justify-between gap-3 text-sm text-emerald-800"><span>{appliedCouponCode} · {discountPercent}%</span><button type="button" className="underline" onClick={handleRemoveCoupon}>{tr.removeCoupon}</button></div>}{couponError && <p role="alert" className="text-xs text-red-700">{couponError}</p>}{appliedCouponCode && !couponValidation.valid && <p role="alert" className="text-xs text-red-700">{couponValidation.message}</p>}{couponNeedsReview&&<p role="alert">{marketingText(currentLang).reapply}</p>}</div></details>
             <h3 className="booking-step"><span>3</span>{design.confirm}</h3>
             <div className="bg-slate-50 rounded-2xl p-4 space-y-2 text-sm"><div className="flex justify-between text-slate-500"><span>{nights} {copy.nights} × {quantity}</span><span className="ltr-isolate">{pricing.baseAmount.toLocaleString()} AMD</span></div>{pricing.discountAmount>0&&<div className="flex justify-between text-emerald-800"><span>{copy.discount} · {pricing.discountSource==='weekly'?pricingText(currentLang).weekly:pricing.discountSource==='monthly'?pricingText(currentLang).monthly:appliedCouponCode}</span><span className="ltr-isolate">−{pricing.discountAmount.toLocaleString()} AMD</span></div>}{pricing.extraFees>0&&<div className="flex justify-between text-slate-600"><span>{copy.extra}</span><span className="ltr-isolate">{pricing.extraFees.toLocaleString()} AMD</span></div>}<div className="flex justify-between gap-3 font-semibold text-base border-t border-slate-200 pt-3"><span>{copy.total}</span><span className="ltr-isolate">{pricing.finalAmountToPayOnArrival.toLocaleString()} AMD</span></div></div>
             <label className="flex gap-2 items-start text-sm text-slate-600"><input className="mt-1" type="checkbox" required checked={acceptedTerms} onChange={event=>setAcceptedTerms(event.target.checked)}/>{copy.terms}</label>
             {pricing.nightlyLines&&<details className="text-sm"><summary className="cursor-pointer">{pricingText(currentLang).breakdown}</summary><ul className="max-h-60 overflow-auto space-y-2 py-3">{pricing.nightlyLines.map(line=><li key={line.date} className="flex justify-between gap-3"><time dateTime={line.date}>{new Date(line.date+'T00:00:00Z').toLocaleDateString(currentLang,{timeZone:'UTC'})}</time><span className="ltr-isolate">{line.quantity} × {line.unitPriceAMD.toLocaleString(currentLang)} = {line.totalAMD.toLocaleString(currentLang)} AMD</span></li>)}</ul></details>}
-            <button type="submit" disabled={isSubmitting || !canBook || Boolean(appliedCouponCode&&!couponValidation.valid) || Boolean(appStore.getState().previewMode)} className="button-primary w-full">{isSubmitting ? ft.processing : copy.book}<ArrowIcon size={17}/></button>
+            <button type="submit" disabled={isSubmitting || !canBook || Boolean(appliedCouponCode&&(!couponValidation.valid||couponNeedsReview)) || Boolean(appStore.getState().previewMode)} className="button-primary w-full">{isSubmitting ? ft.processing : copy.book}<ArrowIcon size={17}/></button>
             <p className="text-xs text-slate-500 leading-relaxed text-center">{copy.pending}</p>
           </form>
         </aside>}

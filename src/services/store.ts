@@ -92,12 +92,13 @@ export class ApiStore {
   createHostelManager = (...args: Parameters<DomainStore['createHostelManager']>) => this.action('createHostelManager', args);
   toggleManagerActive = (...args: Parameters<DomainStore['toggleManagerActive']>) => this.action('toggleManagerActive', args);
   addCoupon = (...args: Parameters<DomainStore['addCoupon']>) => this.action('addCoupon', args);
+  editCoupon = (...args: Parameters<DomainStore['editCoupon']>) => this.action('editCoupon',args);
   toggleCoupon = (...args: Parameters<DomainStore['toggleCoupon']>) => this.action('toggleCoupon', args);
   deleteCoupon = (...args: Parameters<DomainStore['deleteCoupon']>) => this.action('deleteCoupon', args);
   moderateReview = (...args: Parameters<DomainStore['moderateReview']>) => this.action('moderateReview', args);
   updateRentalInquiryStatus = (...args: Parameters<DomainStore['updateRentalInquiryStatus']>) => this.action('updateRentalInquiryStatus', args);
   saveArticle = (...args: Parameters<DomainStore['saveArticle']>) => this.action('saveArticle', args);
   deleteArticle = (...args: Parameters<DomainStore['deleteArticle']>) => this.action('deleteArticle', args);
-  checkCoupon = (code: string, amount: number) => this.action('checkCoupon', [code, amount]);
+  checkCoupon = (code: string, amount: number, context?:{hostelId:string;roomTypeId:string;checkIn:string;checkOut:string;quantity:number}) => this.action('checkCoupon', context?[code, amount,context]:[code,amount]);
 }
 export const appStore = new ApiStore();

@@ -13,6 +13,7 @@ import { appStore } from './services/store';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { HomeView } from './views/HomeView';
+import {usePublicCampaigns,CampaignStrip,CampaignPopup} from './components/MarketingDisplays';
 
 import { parseRoute, routeHash } from './utils/navigation';
 import { useLanguage } from './context/LanguageContext';
@@ -57,6 +58,8 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
   const [trackingLoading, setTrackingLoading] = useState(() => ['booking-track', 'rental-track'].includes(parseBrowserRoute(window.location.pathname + window.location.search, window.location.hash).view));
   const [trackingError, setTrackingError] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const campaignListing=activeView==='hostel-detail'?(storeState.hostels.find(h=>h.id===viewParams.id||h.slug===viewParams.id)?.id??''):activeView==='rental-detail'?String(viewParams.id??''):activeView==='service-detail'||activeView==='article-detail'?String(viewParams.slug??''):activeView==='tours'?String(viewParams.tourId??''):activeView==='jobs'?String(viewParams.jobId??''):'';
+  const campaigns=usePublicCampaigns(activeView,campaignListing,currentLang,startupStatus==='ready'&&!storeState.previewMode);
 
   // Subscribe to store updates
   useEffect(() => {
@@ -143,6 +146,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
   // Render current view
   const renderHome = () => <HomeView
+    campaigns={campaigns}
     loading={startupStatus === 'loading'} unavailable={startupStatus === 'error'}
     services={storeState.services ?? []} serviceCategories={storeState.serviceCategories ?? []}
     jobs={storeState.jobs ?? []} tours={storeState.tours ?? []}
@@ -329,17 +333,20 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
         onOpenAuth={() => setShowAuthModal(true)}
         onLogout={handleLogout}
       />
+      <CampaignStrip campaigns={campaigns} placement="announcement" language={currentLang} onNavigate={handleNavigate}/>
 
 
       {storeState.previewMode && <div role="status" className="px-4 py-3 bg-amber-50 text-amber-950 text-center text-sm">{({ fa: 'پیش‌نمایش: مرور و مقایسه فعال است؛ ثبت رزرو و ورود هنوز فعال نشده‌اند.', en: 'Preview: browse and compare stays. Booking and sign-in are not enabled yet.', ru: 'Предпросмотр: просмотр и сравнение доступны. Бронирование и вход пока не включены.', hy: 'Նախադիտում․ դիտումն ու համեմատությունը հասանելի են։ Ամրագրումն ու մուտքը դեռ միացված չեն։' })[currentLang]}</div>}
       {/* Main Content Area */}
       <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+        <CampaignStrip campaigns={campaigns} placement={activeView==='hostel-detail'?'booking':'banner'} language={currentLang} onNavigate={handleNavigate}/>
         {startupStatus === 'error' && <div role="alert" className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-rose-900 bg-rose-50"><p>{loadingText(currentLang).failed}</p><button type="button" onClick={onStartupRetry} className="button-secondary">{loadingText(currentLang).retry}</button></div>}
         <Suspense fallback={<ContentLoading lang={currentLang} />}>
           {renderView()}
         </Suspense>
         {startupStatus === 'error' && activeView === 'home' && <TranslatorView currentLang={currentLang} phrases={appStore.getPhrases()} />}
       </main>
+      <CampaignPopup campaigns={campaigns} page={activeView} language={currentLang} enabled={!showAuthModal} onNavigate={handleNavigate}/>
 
       {/* Global Footer */}
       {!['admin','manager','account'].includes(activeView)&&<Footer currentLang={currentLang} onNavigate={handleNavigate} />}
