@@ -2,8 +2,10 @@ import {CentralAdminOverview} from '../components/admin/CentralAdminOverview';
 import {CentralAdminRecords} from '../components/admin/CentralAdminRecords';
 import {CentralAdminHealth} from '../components/admin/CentralAdminHealth';
 import {CentralAdminCases} from '../components/admin/CentralAdminCases';
+import {AdminWorkspaceLayout} from '../components/admin/AdminWorkspaceLayout';
+import {useAdminData} from '../components/admin/CentralAdminShared';
 import {centralText,centralModules} from '../i18n/centralAdmin';
-import type {AdminModule} from '../types/centralAdmin';
+import type {AdminModule,AdminSummary} from '../types/centralAdmin';
 import {ServiceProvidersAdmin} from '../components/ServiceProvidersAdmin';
 import {serviceProviderText} from '../i18n/serviceProvider';
 import {RentalOwnersAdmin} from '../components/RentalOwnersAdmin';
@@ -57,11 +59,12 @@ import {
   Check,
   X,
   Trash2,
+  ShieldCheck, BedDouble, ClipboardList, UserRound, ImageIcon, Languages, MessageSquare, Inbox, ListChecks,
 } from "lucide-react";
 import { appStore } from "../services/store";
 import { useLanguage } from "../context/LanguageContext";
 import { dashboardText, bookingStatusText } from "../i18n/dashboard";
-import { DashboardLayout, DashboardEmpty } from "../components/DashboardLayout";
+import { DashboardEmpty } from "../components/DashboardLayout";
 import { PropertyOperationsPanel } from "../components/PropertyOperationsPanel";
 import { toCsv } from "../utils/csv";
 import { yerevanToday } from "../utils/dates";
@@ -76,6 +79,7 @@ import type {
 interface Props {
   currentLang?: AppLanguage;
   onNavigate: (view: string, params?: Record<string, string>) => void;
+  onLogout: () => void;
 }
 type Section =
   | "records" | "health" | "cases" | "settings"
@@ -111,19 +115,22 @@ function download(name: string, content: string, type: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
+export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   const { currentLang, tAdmin, getLocalized } = useLanguage();
   const t = dashboardText(currentLang);
   const ct=centralText[currentLang],cm=centralModules[currentLang];
   const [registryModule,setRegistryModule]=useState<AdminModule>('users');
   const [caseTarget,setCaseTarget]=useState<{module:AdminModule;id:string}>();
-  const moduleNav:Record<string,AdminModule>={'records-users':'users','records-rooms':'rooms','records-inquiries':'rentalInquiries','records-employers':'employers','records-seekers':'seekers','records-applications':'applications','records-tour-providers':'tourProviders','records-tour-bookings':'tourBookings','records-service-requests':'serviceRequests','records-translations':'translations',media:'media'};
+  const moduleNav:Record<string,AdminModule>={'records-users':'users','records-rooms':'rooms','records-rentals':'rentals','records-inquiries':'rentalInquiries','records-employers':'employers','records-seekers':'seekers','records-applications':'applications','records-tour-providers':'tourProviders','records-tour-bookings':'tourBookings','records-service-requests':'serviceRequests','records-categories':'categories','records-translations':'translations','records-activity':'activity',media:'media'};
   const admin = adminText(currentLang);
   const state = useSyncExternalStore(appStore.subscribe, appStore.getState);
   const [section, setSection] = useState<Section>("overview");
   const [demoAvailable,setDemoAvailable]=useState(false);
+  const [environment,setEnvironment]=useState<string|null>(null);
+  const [summaryRevision,setSummaryRevision]=useState(0);
+  const summary=useAdminData<AdminSummary>('/api/admin/central/summary',summaryRevision);
   useEffect(()=>{void appStore.setAdminMode('shell').catch(()=>{});return()=>{void appStore.setAdminMode('legacy').catch(()=>{});};},[]);
-  useEffect(()=>{let live=true;void fetch('/api/environment').then(r=>r.ok?r.json():null).then(v=>{if(live)setDemoAvailable(v?.environment==='staging'&&v?.demoTools===true);}).catch(()=>{});return()=>{live=false;};},[]);
+  useEffect(()=>{const controller=new AbortController();void fetch('/api/environment',{signal:controller.signal}).then(r=>r.ok?r.json():null).then(v=>{if(!controller.signal.aborted){setEnvironment(typeof v?.environment==='string'?v.environment:null);setDemoAvailable(v?.environment==='staging'&&v?.demoTools===true);}}).catch(()=>{});return()=>controller.abort();},[]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<BookingStatus | "all">("all");
   const actionLock = useRef(false);
@@ -159,7 +166,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
   const isCentral=(id:string)=>['overview','records','health','cases'].includes(id)||!!moduleNav[id];
   const go = (id: string, target?:{module:AdminModule;id:string}) => {
     if(actionLock.current)return;
-    const show=()=>{if(moduleNav[id]){setRegistryModule(moduleNav[id]);setSection('records');}else setSection(id as Section);if(id==='cases')setCaseTarget(target);setShowForm(false);setFeedback(null);};
+    const show=()=>{if(moduleNav[id]){setRegistryModule(moduleNav[id]);setSection('records');}else setSection(id as Section);if(id==='cases')setCaseTarget(target);if(id==='overview')setSummaryRevision(v=>v+1);setShowForm(false);setFeedback(null);};
     const mode=isCentral(id)?'shell':'legacy';
     if(appStore.getAdminMode()===mode){show();return;}
     actionLock.current=true;setBusy(true);
@@ -176,7 +183,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
         ok: result.success,
         text: result.success ? t.saved : result.error || t.noResults,
       });
-      if (result.success) done?.();
+      if (result.success) {done?.();setSummaryRevision(v=>v+1);}
     } catch (error) {
       setFeedback({
         ok: false,
@@ -199,18 +206,19 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
     (currentPage - 1) * 10,
     currentPage * 10,
   );
+  const moduleIcons:Partial<Record<AdminModule,React.ReactNode>>={users:<Users size={18}/>,rooms:<BedDouble size={18}/>,rentals:<House size={18}/>,rentalInquiries:<MessageSquare size={18}/>,employers:<BriefcaseBusiness size={18}/>,seekers:<UserRound size={18}/>,applications:<ClipboardList size={18}/>,tourProviders:<Compass size={18}/>,tourBookings:<CalendarDays size={18}/>,serviceRequests:<Inbox size={18}/>,categories:<ListChecks size={18}/>,translations:<Languages size={18}/>,media:<ImageIcon size={18}/>,activity:<Activity size={18}/>};
   const nav = [
     {id:"records",label:ct.records,icon:<Search size={17}/>},
     {id:"health",label:ct.health,icon:<Activity size={17}/>},
     {id:"cases",label:ct.cases,icon:<Activity size={17}/>},
     {id:"settings",label:ct.settings,icon:<Settings2 size={17}/>},
-    ...Object.entries(moduleNav).map(([id,module])=>({id,label:cm[module],icon:<Activity size={17}/>})),
+    ...Object.entries(moduleNav).map(([id,module])=>({id,label:cm[module],icon:moduleIcons[module]??<Activity size={18}/>,count:module==='activity'?summary.data?.unreadActivity:undefined})),
     { id: "overview", label: t.overview, icon: <LayoutDashboard size={17} /> },
     {
       id: "bookings",
       label: t.bookings,
       icon: <CalendarDays size={17} />,
-      count: appStore.getAdminMode()==='legacy'?pending.length:undefined,
+      count: appStore.getAdminMode()==='legacy'?pending.length:summary.data?.pendingBookings,
     },
     { id: "properties", label: t.properties, icon: <Building2 size={17} /> },
     { id: "operations", label: t.operations, icon: <Settings2 size={17} /> },
@@ -231,7 +239,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
     ...(demoAvailable?[{id:"demo" as const,label:demoText[currentLang].nav,icon:<Activity size={17}/>}]:[]),
     {id:"service-providers",label:serviceProviderText[currentLang].admin,icon:<House size={17}/>},
     { id: "rental-owners", label:rentalOwnerText[currentLang].admin,icon:<House size={17}/> },
-    { id: "moderation", label:moderationText[currentLang].nav,icon:<Activity size={17}/> },
+    { id: "moderation", label:moderationText[currentLang].nav,icon:<ShieldCheck size={18}/>,count:summary.data?.pendingModeration },
     { id: "services", label: servicesText[currentLang].nav, icon: <Compass size={17}/> },
     { id: "tours", label: toursText[currentLang].nav, icon: <Compass size={17} /> },
     { id: "access", label: authorizationText[currentLang].nav, icon: <Users size={17}/> },
@@ -247,7 +255,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
     {
       id: "finance",
       label: workflowText(currentLang)("finance"),
-      icon: <House size={17} />,
+      icon: <Wallet size={17} />,
     },
     {
       id: "profile",
@@ -255,36 +263,6 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
       icon: <Users size={17} />,
     },
   ];
-  const navigationGroups = [
-    {
-      label: admin.daily,
-      ids: ["overview", "bookings", "reception", "finance"],
-    },
-    {
-      label: admin.propertyGroup,
-      ids: ["properties", "records-rooms", "operations", "managers"],
-    },
-    {
-      label: admin.contentGroup,
-      ids: ["records-inquiries", "records-employers", "records-seekers", "records-applications", "records-tour-providers", "records-tour-bookings", "records-service-requests", "records-translations", "service-providers", "rental-owners", "moderation", "rentals", "reviews", "articles", "providers", "tours", "jobs", "services", "coupons"],
-    },
-    { label: ct.recordsGroup, ids: ["records", "media", "cases", "health"] },
-    { label: admin.system, ids: ["records-users", "access", "audit", "settings", "profile",...(demoAvailable?["demo"]:[])] },
-  ];
-  const organizedNav = navigationGroups.flatMap((group) =>
-    group.ids.flatMap((id) => {
-      const item = nav.find((item) => item.id === id);
-      return item
-        ? [
-            {
-              ...item,
-              group: group.label,
-              icon: id === "finance" ? <Wallet size={17} /> : item.icon,
-            },
-          ]
-        : [];
-    }),
-  );
   const openBookings = (
     options: {
       status?: BookingStatus | "all";
@@ -468,23 +446,12 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
   );
   return (
     <div data-testid="admin-dashboard" className="admin-workspace">
-      <DashboardLayout
+      <AdminWorkspaceLayout
         title={t.admin}
-        subtitle={t.welcome}
-        nav={organizedNav}
-        organized
-        navigationSearchLabel={ct.navSearch}
-        sidebarFooter={
-          <div className="admin-sidebar-identity">
-            <span aria-hidden="true">
-              {Array.from(state.currentUser?.name || "A")[0]}
-            </span>
-            <div>
-              <strong>{state.currentUser?.name}</strong>
-              <p>{admin.account}</p>
-            </div>
-          </div>
-        }
+        nav={nav}
+        identity={state.currentUser?.name??''}
+        environment={environment}
+        onLogout={onLogout}
         active={section==='records'?(Object.entries(moduleNav).find(([,m])=>m===registryModule)?.[0]??'records'):section}
         onChange={go}
         actions={actions}
@@ -499,7 +466,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
             <span>{feedback.text}</span>
           </div>
         )}
-        {section === "overview" && <CentralAdminOverview onRecords={module=>{setRegistryModule(module);go('records');}} onSection={go}/>}
+        {section === "overview" && <CentralAdminOverview summary={summary} onRefresh={()=>setSummaryRevision(v=>v+1)} onRecords={module=>{setRegistryModule(module);go('records');}} onSection={id=>id==='bookings'?openBookings({status:'pending'}):go(id)}/>}
         {section === "records" && <CentralAdminRecords key={registryModule} initialModule={registryModule} onModuleChange={setRegistryModule} onWorkspace={go} onCase={(module,id)=>go('cases',{module,id})}/>}
         {section === "health" && <CentralAdminHealth/>}
         {section === "cases" && <CentralAdminCases key={caseTarget?caseTarget.module+':'+caseTarget.id:'all-cases'} target={caseTarget}/>}
@@ -1005,7 +972,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate }) => {
             {!state.auditLogs.length && <DashboardEmpty title={t.noResults} />}
           </>
         )}
-      </DashboardLayout>
+      </AdminWorkspaceLayout>
     </div>
   );
 };

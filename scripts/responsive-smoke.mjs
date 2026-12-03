@@ -238,7 +238,7 @@ try {
           if (await menu.isVisible()) {
             await menu.click();
             await inspect(page, `${prefix}-admin-navigation`, adminScreenshot);
-            await menu.click();
+            await page.locator('.admin-drawer-close').click();
           }
         }
         for (const tabName of ['bookings', 'properties', 'managers', 'coupons', 'reviews', 'audit', 'profile', 'reception', 'finance', 'operations', 'hostels', 'rentals', 'articles']) {

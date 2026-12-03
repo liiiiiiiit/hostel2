@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AdminStatusBadge } from './admin/AdminStatusBadge';
 import { useLanguage } from '../context/LanguageContext';
 import { appStore } from '../services/store';
 import { moderationText } from '../i18n/moderation';
@@ -8,15 +9,17 @@ export function ModerationCenter() {
     const [module, setModule] = useState<ContentModule | 'all'>('all'), [status, setStatus] = useState<ModerationStatus | 'all'>('pending_review'), [search, setSearch] = useState(''), [page, setPage] = useState(1), [revision, setRevision] = useState(0);
     const [data, setData] = useState<ModerationPage | null>(null), [loading, setLoading] = useState(true), [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
     const [selected, setSelected] = useState<string[]>([]), [next, setNext] = useState<ModerationStatus>('approved'), [note, setNote] = useState('');
+    const lock=useRef(false);
     const key = (module: string, id: string) => module + ':' + id;
     const refresh = () => { setLoading(true); setSelected([]); setRevision(v => v + 1); };
     useEffect(() => {
         let live = true;
+        const controller=new AbortController();
         setLoading(true);
         setSelected([]);
         const timer = setTimeout(() => {
             const q = new URLSearchParams({ module, status, search, page: String(page), language: currentLang });
-            fetch('/api/admin/moderation?' + q, { credentials: 'same-origin', headers: { 'X-App-Language': currentLang } }).then(async (r) => { if (!r.ok)
+            fetch('/api/admin/moderation?' + q, { credentials: 'same-origin', signal:controller.signal, headers: { 'X-App-Language': currentLang } }).then(async (r) => { if (!r.ok)
                 throw Error(t.error); return r.json(); }).then(result => { if (live) {
                 setData(result);
                 setError('');
@@ -26,13 +29,14 @@ export function ModerationCenter() {
             } }).finally(() => { if (live)
                 setLoading(false); });
         }, 150);
-        return () => { live = false; clearTimeout(timer); };
+        return () => { live = false; clearTimeout(timer); controller.abort(); };
     }, [module, status, search, page, revision, currentLang, t.error]);
     const chosen = data?.items.filter(i => selected.includes(key(i.module, i.id))) ?? [];
     const allowed = chosen.length > 0 && chosen.every(i => moderationTransitions[i.status].includes(next));
     async function apply() {
-        if (busy || loading || !allowed || !window.confirm(t.confirm))
+        if (lock.current || busy || loading || !allowed || !window.confirm(t.confirm))
             return;
+        lock.current=true;
         setBusy(true);
         setError('');
         setNotice('');
@@ -48,13 +52,14 @@ export function ModerationCenter() {
             setError(e instanceof Error ? e.message : t.error);
         }
         finally {
+            lock.current=false;
             setBusy(false);
         }
     }
     const filter = () => { setLoading(true); setNotice(''); setPage(1); setSelected([]); };
     return <section className="space-y-5 min-w-0" data-testid="moderation-center">
   <h2 className="text-2xl font-bold">{t.nav}</h2><p className="text-sm">{t.policy}</p>
-  <div className="grid gap-3 md:grid-cols-3"><label className="min-w-0">{t.module}<select className="field w-full" aria-label={t.module} value={module} onChange={e => { filter(); setModule(e.target.value as typeof module); }}><option value="all">{t.all}</option>{contentModules.map(v => <option key={v} value={v}>{t[v]}</option>)}</select></label>
+  <div className="surface p-4 grid gap-3 md:grid-cols-3"><label className="min-w-0">{t.module}<select className="field w-full" aria-label={t.module} value={module} onChange={e => { filter(); setModule(e.target.value as typeof module); }}><option value="all">{t.all}</option>{contentModules.map(v => <option key={v} value={v}>{t[v]}</option>)}</select></label>
   <label className="min-w-0">{t.status}<select className="field w-full" aria-label={t.status} value={status} onChange={e => { filter(); setStatus(e.target.value as typeof status); }}><option value="all">{t.all}</option>{moderationStates.map(v => <option key={v} value={v}>{t[v]}</option>)}</select></label>
   <label className="min-w-0">{t.search}<input className="field w-full" maxLength={120} value={search} onChange={e => { filter(); setSearch(e.target.value); }}/></label></div>
   {loading && <p role="status">{t.loading}</p>}{error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
@@ -66,7 +71,7 @@ export function ModerationCenter() {
   </form>
   {data && !data.items.length && !loading && <p>{t.empty}</p>}
   {data?.items.map(item => <article className="surface p-4 rounded-xl space-y-3 min-w-0 break-words" key={key(item.module, item.id)} data-testid={'moderation-' + item.module + '-' + item.id}>
-   <label className="flex items-start gap-3"><input type="checkbox" className="mt-1" disabled={busy || loading} checked={selected.includes(key(item.module, item.id))} onChange={e => setSelected(v => e.target.checked ? [...v, key(item.module, item.id)] : v.filter(k => k !== key(item.module, item.id)))}/><span>{t.select}: <b dir="auto">{item.title || item.id}</b></span></label><p>{t[item.module]} · {t[item.status]}</p>
+   <label className="flex items-start gap-3"><input type="checkbox" className="mt-1" disabled={busy || loading} checked={selected.includes(key(item.module, item.id))} onChange={e => setSelected(v => e.target.checked ? [...v, key(item.module, item.id)] : v.filter(k => k !== key(item.module, item.id)))}/><span>{t.select}: <b dir="auto">{item.title || item.id}</b></span></label><p>{t[item.module]} · <AdminStatusBadge status={item.status} label={t[item.status]}/></p>
    <details><summary>{t.preview}</summary>{item.images.length > 0 && <div className="grid grid-cols-2 gap-2 py-3 md:grid-cols-4">{item.images.map((src, i) => <img key={src + String(i)} src={src} alt={item.title} loading="lazy" className="h-36 w-full object-cover rounded-xl min-w-0"/>)}</div>}<p className="whitespace-pre-wrap" dir="auto">{item.summary}</p></details>
    <History key={item.version} item={item}/>
   </article>)}

@@ -291,7 +291,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
       case 'admin':
         if (!can(currentUser,'platform.admin')) return unavailable();
-        return <AdminPanelView currentLang={currentLang} onNavigate={handleNavigate} />;
+        return <AdminPanelView currentLang={currentLang} onNavigate={handleNavigate} onLogout={handleLogout} />;
 
       case 'manager':
         if (!can(currentUser,'hostels.manage')) return unavailable();
