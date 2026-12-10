@@ -37,7 +37,8 @@
       "codex/qa-task-23-performance-20261202": false,
       "codex/qa-task-24-final-acceptance-20261202": false,
       "codex/task-25-admin-ui-ux-redesign": false,
-      "codex/task-26-marketing-promotions-campaigns": false
+      "codex/task-26-marketing-promotions-campaigns": false,
+      "codex/task-27-safe-code-cleanup": false
     }
   },
   "rewrites": [
