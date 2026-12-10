@@ -93,6 +93,39 @@ export const Header: React.FC<Props> = ({
     setMenuOpen(false);
     setAccountOpen(false);
   };
+  const workspaceLinkClass =
+    "flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50";
+  const workspaceLinks = currentUser && (
+    <>
+      <button type="button" onClick={() => navigate("job-seeker")} className={workspaceLinkClass}>
+        <LayoutDashboard className="size-4" />
+        {seekerText[currentLang].panel}
+      </button>
+      {currentUser.serviceProviderAuthorized && (
+        <button type="button" onClick={() => navigate("service-provider")} className={workspaceLinkClass}>
+          <LayoutDashboard className="size-4" />
+          {serviceProviderText[currentLang].panel}
+        </button>
+      )}
+      {currentUser.rentalOwnerAuthorized && (
+        <button type="button" onClick={() => navigate("rental-owner")} className={workspaceLinkClass}>
+          <LayoutDashboard className="size-4" />
+          {rentalOwnerText[currentLang].panel}
+        </button>
+      )}
+      {(currentUser.legacyProviderRoles ?? []).map((role) => (
+        <button
+          key={role}
+          type="button"
+          onClick={() => navigate(role === "job_provider" ? "employer" : "tour-organizer")}
+          className={workspaceLinkClass}
+        >
+          <LayoutDashboard className="size-4" />
+          {role === "job_provider" ? jobsText[currentLang].employer : toursText[currentLang].panel}
+        </button>
+      ))}
+    </>
+  );
   useEffect(() => {
     const close = (event: PointerEvent) => {
       const target = event.target;
@@ -195,10 +228,7 @@ export const Header: React.FC<Props> = ({
                     <LayoutDashboard className="size-4" />
                     {accountLabel}
                   </button>
-                  <button type="button" onClick={()=>navigate('job-seeker')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{seekerText[currentLang].panel}</button>
-                  {currentUser.serviceProviderAuthorized&&<button type="button" onClick={()=>navigate('service-provider')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{serviceProviderText[currentLang].panel}</button>}
-                  {currentUser.rentalOwnerAuthorized&&<button type="button" onClick={()=>navigate('rental-owner')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{rentalOwnerText[currentLang].panel}</button>}
-                  {(currentUser.legacyProviderRoles??[]).map(role=><button key={role} type="button" onClick={()=>navigate(role==='job_provider'?'employer':'tour-organizer')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{role==='job_provider'?jobsText[currentLang].employer:toursText[currentLang].panel}</button>)}
+                  {workspaceLinks}
                   <button
                     type="button"
                     onClick={() => {
@@ -314,10 +344,7 @@ export const Header: React.FC<Props> = ({
                     <LayoutDashboard className="size-4" />
                     {accountLabel}
                   </button>
-                  <button type="button" onClick={()=>navigate('job-seeker')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{seekerText[currentLang].panel}</button>
-                  {currentUser.serviceProviderAuthorized&&<button type="button" onClick={()=>navigate('service-provider')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{serviceProviderText[currentLang].panel}</button>}
-                  {currentUser.rentalOwnerAuthorized&&<button type="button" onClick={()=>navigate('rental-owner')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{rentalOwnerText[currentLang].panel}</button>}
-                  {(currentUser.legacyProviderRoles??[]).map(role=><button key={role} type="button" onClick={()=>navigate(role==='job_provider'?'employer':'tour-organizer')} className="flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50"><LayoutDashboard className="size-4"/>{role==='job_provider'?jobsText[currentLang].employer:toursText[currentLang].panel}</button>)}
+                  {workspaceLinks}
                   <button
                     type="button"
                     onClick={() => {
