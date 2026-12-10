@@ -1,0 +1,25 @@
+# Candidate decisions
+
+| Candidate | Decision and risk | Evidence, surviving implementation and verification |
+| --- | --- | --- |
+| `.aistudio/artifacts/brain/*/.tempmediaStorage/*.png` | Removed, low | Searches by paths and individual basenames found no runtime, CSS, HTML, docs, workflow or configuration references. The files were outside Vite's public root. Git history retains all 45 paths. See the [per-file register](DELETED_FILES_REGISTER.md). |
+| `metadata.json` | Preserved, development compatibility | Root AI Studio manifest declares a server-side Gemini capability and editor permissions. No runtime reference was found. External authoring usage could not be established from the repository. |
+| `server/db.ts` | Removed, low after reference checks | The old `getDb`, `saveDb`, `logAudit`, `createSeedDatabase`, data types and token/hash helpers were confined to the file. Searches included `yerevanhub.json` and historical reports. No CLI, migration, backup, fixture, Express or Vercel reference remained. Active storage is `server/database.ts` and its relational modules. Commit `3bb0a79afe13b8d07b1f273a663787042693ab84`. |
+| `src/components/admin/AdminOverview.tsx` | Removed, low | Declaration plus a historical documentation mention, with no import, lazy route, re-export or fixture using the old component. `src/views/AdminPanelView.tsx` renders `CentralAdminOverview`. Commit `9a12c19abc711683917a91c60593b5f4993bb8b6`. |
+| `src/i18n/admin.ts` | Partially removed, low | Retained all four copies of `report`, `edit`, `results`, `previous`, `next`, `page`, `of` and `manage`. Surviving consumers are `AdminArticles`, `AdminBookingCard`, `AdminPagination` and `AdminPanelView`. Language indexes are by locale and consumers use direct properties. Commit `9a12c19abc711683917a91c60593b5f4993bb8b6`. |
+| `src/index.css` | Partially removed, low | Pruned exact selector families tied to the obsolete markup. Kept the shared `admin-day-banner`, booking avatar, and active overview grid/action selectors. Commit `9a12c19abc711683917a91c60593b5f4993bb8b6`. |
+| `src/components/Header.tsx` | Consolidated, low | Both menus render one copy of the same workspace links with the same role conditions, navigation callback, order, CSS and translated labels. Commit `f8ec8fb0f5ef09b929a3c83fd1da212f54e6fd04`. |
+| `src/utils/admin.ts`, `src/services/store.ts`, `src/i18n/centralAdmin.ts`, `src/i18n/adminRedesign.ts` | Preserved, active | Active selectors/reporting, HTTP state/actions, registry and workspace copy. Dynamic central status and module lookups remain intact. |
+| `server/domain.ts` local-storage branches, historical navigation/API aliases, media cleanup and ops rollback scripts | Preserved, compatibility and recovery | Reachable or supported through operational entry points and older data/clients. Removing selective branches requires independent compatibility coverage. |
+| `vercel.json`, `api/app.ts`, `api/tsconfig.json`, `server/preview.ts`, `server/vite-preview.ts`, `server/media.ts`, `server/environment.ts`, `.env.example` | Preserved, alternate deployment | Vercel rewrites, read-only preview, Blob, and local/remote libSQL remain supported. Vercel Git auto-deployment is disabled for this branch in commit `4bdf85a4750b4dab1ea0f79e6478e6861792f61c`. Retiring hosting/storage modes requires owner approval. |
+| Public assets, active styles, localization outside the retired overview | Preserved, active or deferred | Checked `index.html`, preloader/theme bootstraps, SEO/favicon conventions, CSS and runtime translations. Fonts/photos supplied externally or stored in persistent media are outside the Git cleanup. |
+| Historical reports, QA screenshots and current runbooks | Preserved, evidence/operations | Tracked evidence under `docs/qa`, `docs/admin`, `docs/admin-redesign`, `docs/marketing`, and `docs/release` serves release and rollback analysis. No report was established to be redundant. |
+| Direct `autoprefixer` and `esbuild` | Removed, low | See the [dependency audit](DEPENDENCY_AUDIT.md). Commit `0665c3d25a51ad766839bef02dd77ccdfe27c1e4`. |
+
+Validation for all entries is recorded in [regression results](REGRESSION_TEST_RESULTS.md). The [per-file register](DELETED_FILES_REGISTER.md) lists every deleted path and the relevant commit.
+
+## Removed translation keys and selector families
+
+Each of these keys was removed from all four locale objects in `src/i18n/admin.ts`: `account`, `activity`, `attention`, `clear`, `clearHint`, `contentGroup`, `daily`, `drafts`, `inventory`, `navigation`, `overviewHint`, `overviewTitle`, `propertyGroup`, `published`, `sectionHint`, `shortcutsHint`, `system`, `viewAll`.
+
+Exact class families pruned from `src/index.css`: `admin-activity-list`, `admin-all-clear`, `admin-attention-list`, `admin-attention-total`, `admin-day-date`, `admin-day-label`, `admin-inventory`, `admin-overview`, `admin-overview-columns`, `admin-panel-heading`, `admin-panel-kicker`, `admin-recent-amount`, `admin-recent-guest`, `admin-recent-row`, `admin-shortcut-icon`, `admin-shortcuts`, `admin-stat-grid`, `admin-text-link`. Related mobile and dark mode rules were removed with them.
