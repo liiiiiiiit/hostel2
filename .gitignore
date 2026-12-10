@@ -18,3 +18,7 @@ backups/
 
 # Protected synthetic account manifests must never enter Git.
 *.demo-manifest.json
+
+# Temporary editor-generated media.
+.aistudio/
+.tempmediaStorage/
