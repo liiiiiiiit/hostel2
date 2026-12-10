@@ -63,7 +63,7 @@ After a production booking/status change, the API returns the committed result b
 
 ## Data and limits
 
-The existing browser-local demo data is not imported automatically: it was user-editable and is not trusted production data. The legacy `server/db.ts` implementation is unused; the active persistence layer is `server/database.ts`.
+The existing browser-local demo data is not imported automatically: it was user-editable and is not trusted production data. The active persistence layer is `server/database.ts`.
 
 The active store uses dedicated relational tables with enforced foreign keys, unique request/account keys and indexed availability. Legacy JSON tables are recovery snapshots only. Mutations use scoped reads and row-level delta writes; public reads are read-only. Writes remain serialized by libSQL/SQLite. Full admin snapshots and public catalogue payloads still need pagination before very large-scale use. Versioned migration and rollback instructions are in docs/DATABASE_V3_FA.md. Pending requests do not guarantee a bed; only confirmation reserves inventory. Availability refreshes every 15 seconds and confirmation rechecks it transactionally. No online payment has been introduced.
 
