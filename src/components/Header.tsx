@@ -97,10 +97,12 @@ export const Header: React.FC<Props> = ({
     "flex w-full items-center gap-3 rounded-xl p-3 text-start text-sm font-semibold text-[#142f2a] hover:bg-slate-50";
   const workspaceLinks = currentUser && (
     <>
-      <button type="button" onClick={() => navigate("job-seeker")} className={workspaceLinkClass}>
-        <LayoutDashboard className="size-4" />
-        {seekerText[currentLang].panel}
-      </button>
+      {currentUser.role !== "admin" && (
+        <button type="button" onClick={() => navigate("job-seeker")} className={workspaceLinkClass}>
+          <LayoutDashboard className="size-4" />
+          {seekerText[currentLang].panel}
+        </button>
+      )}
       {currentUser.serviceProviderAuthorized && (
         <button type="button" onClick={() => navigate("service-provider")} className={workspaceLinkClass}>
           <LayoutDashboard className="size-4" />
