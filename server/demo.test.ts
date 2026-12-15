@@ -21,6 +21,7 @@ import { capture } from "./demo/provenance.js";
 import { createApi } from "./api.js";
 import { verifyPassword } from "./passwords.js";
 import { stagingHostelPhotos } from "../src/utils/staging-hostel-photos.js";
+import { showcaseJob, showcaseTour } from "../src/utils/staging-showcase.js";
 import type { Hostel, User } from "../src/types/index.js";
 const baseEnv = {
   APP_ENV: "testing",
@@ -308,6 +309,21 @@ test("full requested ecosystem persists, preserves baseline, validates every rel
     0,
   );
 });
+test("the larger staging catalogue keeps provenance, natural public copy and varied rental types", async () => {
+  const input = JSON.parse(await readFile(new URL("../ops/staging/showcase.json", import.meta.url), "utf8"));
+  const plan = generatePlan(input);
+  assert.equal(plan.version, 8);
+  assert.equal(planHash(generatePlan(plan.config, plan.version)), planHash(plan));
+  assert.equal(plan.rentals.length, 44);
+  assert.deepEqual(new Set(plan.rentals.map((rental) => rental.propertyType)), new Set(["apartment", "studio", "house", "room"]));
+  assert(plan.rentals.some((rental) => rental.rentalType === "both" && rental.pricePerMonthAMD));
+  assert(plan.hostels.every((hostel) => hostel.photos.length === 3 && !hostel.name.fa.includes("آزمایشی")));
+  assert(plan.jobs.every((job) => job.contact.endsWith("@example.test") && showcaseJob(job, "fa").coverImage));
+  assert(plan.tours.every((tour) => tour.contact.endsWith("@example.test") && showcaseTour(tour, "fa").coverImage));
+  assert(plan.services.every((service) => !service.title.fa.includes("آزمایشی")));
+  assert(plan.articles.every((article) => !article.title.includes("آزمایشی")));
+});
+
 test("staging shows a sample gallery for old fixture covers while retaining uploaded photos", () => {
   const legacy = generatePlan(small).hostels[0] as Hostel;
   const full = generatePlan({ ...small, photoGallery: true }).hostels[0] as Hostel;

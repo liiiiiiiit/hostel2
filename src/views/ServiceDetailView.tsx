@@ -10,6 +10,8 @@ import { createRequestId } from '../utils/request-id';
 import { normalizeTourPhone } from '../utils/tour-contact';
 import { yerevanToday } from '../utils/dates';
 import { StayPhoto } from '../components/StayPhoto';
+import { showcaseService } from '../utils/staging-showcase';
+import { stagingShowcase } from '../utils/staging-mode';
 import { PropertyLocationMap } from '../components/HostelLocationMap';
 import type { ServiceListing, ServiceCategory } from '../types';
 function Inquiry({service}:{service:ServiceListing}){
@@ -25,7 +27,7 @@ function Inquiry({service}:{service:ServiceListing}){
 export function ServiceDetailView({slug,onNavigate}:{slug:string;onNavigate:(view:string,params?:Record<string,unknown>)=>void}){
  const {currentLang}=useLanguage(),t=servicesText[currentLang];const [service,setService]=useState<ServiceListing|null>(null),[category,setCategory]=useState<ServiceCategory>(),[error,setError]=useState(''),[busy,setBusy]=useState(true),[retry,setRetry]=useState(0),[image,setImage]=useState('');
  useEffect(()=>{const controller=new AbortController();setBusy(true);setError('');setService(null);
- void Promise.all([fetchService(slug,currentLang,controller.signal),fetchCategories(currentLang,controller.signal)]).then(([detail,options])=>{if(controller.signal.aborted)return;setService(detail.service);setCategory(options.categories.find(c=>c.id===detail.service.categoryId));setImage(detail.service.coverImage||detail.service.gallery[0]||'');}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:t.offline);}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});return()=>controller.abort();
+ void Promise.all([fetchService(slug,currentLang,controller.signal),fetchCategories(currentLang,controller.signal)]).then(([detail,options])=>{if(controller.signal.aborted)return;const display=stagingShowcase()?showcaseService(detail.service):detail.service;setService(display);setCategory(options.categories.find(c=>c.id===display.categoryId));setImage(display.coverImage||display.gallery[0]||'');}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:t.offline);}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});return()=>controller.abort();
  },[slug,currentLang,retry,t.offline]);
  if(busy)return <section className="page-shell py-8"><p role="status">{t.loading}</p></section>;
  if(error||!service)return <section className="page-shell space-y-4 py-8"><h1 className="text-xl font-bold">{t.notFound}</h1><p role="alert">{error}</p><button className="button-secondary" onClick={()=>setRetry(v=>v+1)}>{t.retry}</button><button className="button-secondary" onClick={()=>onNavigate('services')}>{t.back}</button></section>;

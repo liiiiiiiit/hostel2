@@ -8,6 +8,7 @@ import { tourInput } from "../tours.js";
 import { serviceInput } from "../services.js";
 import { articleSchema } from "../article-schema.js";
 import { demoPhotoGallery } from "./photos.js";
+import { showcaseArticle, showcaseHostel, showcaseJob, showcaseRental, showcaseService, showcaseTour } from "../../src/utils/staging-showcase.js";
 
 import {
   defaultDemoCounts as defaults,
@@ -36,6 +37,7 @@ export const configSchema = z
     seed: z.string().trim().min(1).max(80).default("yerevanhub-task03"),
     baseDate: z.iso.date().default(() => yerevanToday()),
     photoGallery: z.literal(true).optional(),
+    showcase: z.literal(true).optional(),
     modules: z
       .array(
         z.enum([
@@ -140,9 +142,9 @@ export function normalizeConfig(value: unknown): DemoConfig {
     throw Error("Maximum 10000 primary records per batch.");
   return { ...parsed, counts } as DemoConfig;
 }
-export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7) {
+export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8) {
   const config = normalizeConfig(input),
-    recipeVersion = version ?? (config.photoGallery ? 7 : 6),
+    recipeVersion = version ?? (config.showcase ? 8 : config.photoGallery ? 7 : 6),
     key = JSON.stringify(config),
     id = uuid("yh-demo-v"+recipeVersion, key),
     c = config.counts;
@@ -150,7 +152,7 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
     stamp = config.baseDate + "T08:00:00.000Z";
   const imageId = uid("image"),
     image = "/api/app?media=" + imageId;
-  const photos = recipeVersion === 7
+  const photos = recipeVersion >= 7
     ? demoPhotoGallery((file) => uid("photo:" + file))
     : undefined;
   const placeholder = { id: imageId, url: image, alt: fictional("Placeholder", 0) };
@@ -246,7 +248,7 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
     );
     hostel.media = photos?.hostel(i) ?? [placeholder];
     hostel.photos = hostel.media.map((entry) => entry.url);
-    return hostelSchema.parse(hostel);
+    return hostelSchema.parse(recipeVersion === 8 ? { ...showcaseHostel(hostel), phone: hostel.phone } : hostel);
   });
   const rentals = list(c.rentals, (i) => {
     const rental = newRental();
@@ -282,35 +284,49 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
       rental.amenities.balcony = i % 3 === 0;
       rental.amenities.parking = i % 3 === 1;
     }
+    if (recipeVersion === 8) {
+      rental.propertyType = (["apartment", "studio", "house", "room"] as const)[i % 4];
+      rental.bedroomsCount = rental.propertyType === "studio" ? 0 : rental.propertyType === "house" ? 2 : 1;
+      rental.areaSqm = [56, 30, 92, 20][i % 4] + 3 * Math.floor(i / 4);
+      if (i % 3 !== 0) {
+        rental.rentalType = "both";
+        rental.pricePerMonthAMD = [260000, 180000, 330000, 130000][i % 4] + 5000 * Math.floor(i / 4);
+        rental.minStayMonths = 1;
+      }
+    }
     rental.media = photos?.rental(i) ?? [placeholder];
     rental.photos = rental.media.map((entry) => entry.url);
-    return rentalSchema.parse(rental);
+    return rentalSchema.parse(recipeVersion === 8 ? showcaseRental(rental) : rental);
   });
+  const firstNames = ["Ani", "Aram", "Mariam", "Levon", "Lilit", "Narek", "Sara", "Davit"];
+  const surnames = ["Arden", "Aravi", "Narin", "Areg", "Saren", "Verin", "Ardin"];
   const people = (kind: string, count: number) =>
     list(count, (i) => ({
       id: uid(kind, i),
-      name: `SYNTHETIC ${kind} ${i + 1}`,
+      name: recipeVersion === 8 ? firstNames[i % firstNames.length] + " " + surnames[Math.floor(i / firstNames.length) % surnames.length] : `SYNTHETIC ${kind} ${i + 1}`,
       email: email(kind, i),
       index: i,
     }));
   const travelers=people("traveler",c.travelers);
-  const jobs = list(c.jobs, (i) =>
-    jobInput.parse({
+  const jobs = list(c.jobs, (i) => {
+    const original = jobInput.parse({
       id: uid("job", i),
       version: 0,
       title: `SYNTHETIC ${["Hospitality assistant", "Software support", "Cafe assistant"][i % 3]} ${i + 1}`,
       company: `SYNTHETIC Employer ${(i % c.employers) + 1}`,
-      location: "Yerevan",
+      location: recipeVersion === 8 ? "Yerevan · " + ["Kentron", "Arabkir", "Davtashen", "Ajapnyak"][i % 4] : "Yerevan",
       schedule: i % 2 ? "Part-time" : "Full-time",
       description: description("jobs", i).en,
       contact: email("employer", i % c.employers),
       salary: 200000 + (i % 6) * 50000,
       period: "month",
       status: "open",
-    }),
-  );
-  const tours = list(c.tours, (i) =>
-    tourInput.parse({
+    });
+    if (recipeVersion !== 8) return original;
+    return jobInput.parse({ ...showcaseJob(original, "en"), contact: original.contact });
+  });
+  const tours = list(c.tours, (i) => {
+    const original = tourInput.parse({
       id: uid("tour", i),
       version: 0,
       title: `SYNTHETIC ${["Sevan", "Garni", "Dilijan", "Geghard"][i % 4]} ${i + 1}`,
@@ -325,11 +341,13 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
       published: true,
       hidden: false,
       capacity: 20,
-    }),
-  );
+    });
+    if (recipeVersion !== 8) return original;
+    return tourInput.parse({ ...showcaseTour(original, "en"), contact: original.contact });
+  });
   const services = list(c.services, (i) => {
     const coverImage = photos?.service(i) ?? image;
-    return serviceInput.parse({
+    const original = serviceInput.parse({
       id: uid("service", i),
       slug: `demo-${id.slice(0, 8)}-service-${i + 1}`,
       categoryId: `00000000-0000-4000-8000-${String((i % 6) + 1).padStart(12, "0")}`,
@@ -367,16 +385,19 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
       instagram: "",
       website: "",
       city: "Yerevan",
-      district: "Kentron",
+      district: recipeVersion === 8 ? ["Kentron", "Arabkir", "Davtashen", "Ajapnyak"][(i + Math.floor(i / 6)) % 4] : "Kentron",
       mapUrl: "",
       latitude: null,
       longitude: null,
       languagesSpoken: ["fa", "en", "ru", "hy"],
       highlights: [fictional("Synthetic test listing", 0)],
     });
+    if (recipeVersion !== 8) return original;
+    const display = showcaseService(original);
+    return serviceInput.parse({ ...display, coverImage: original.coverImage, gallery: original.gallery });
   });
-  const articles = list(c.articles, (i) =>
-    articleSchema.parse({
+  const articles = list(c.articles, (i) => {
+    const original = articleSchema.parse({
       id: uid("article", i),
       slug: `demo-${id.slice(0, 8)}-article-${i + 1}`,
       title: fictional("Guide", i).fa,
@@ -403,8 +424,10 @@ export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7
           },
         ]),
       ),
-    }),
-  );
+    });
+    if (recipeVersion !== 8) return original;
+    return articleSchema.parse({ ...showcaseArticle(original), featuredImage: original.featuredImage });
+  });
   return {
     version: recipeVersion,
     id,

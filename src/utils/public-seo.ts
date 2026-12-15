@@ -3,6 +3,7 @@ import { toursText } from '../i18n/tours.js';
 import { jobsText } from '../i18n/jobs.js';
 import { previewText } from '../i18n/publicPreview.js';
 import { articleInLanguage } from "./article-language.js";
+import { showcaseArticle, showcaseHostel, showcaseJob, showcaseRental, showcaseService, showcaseTour } from "./staging-showcase.js";
 import type { ClientState, AppLanguage } from "../types/index.js";
 const languages: AppLanguage[] = ["fa", "en", "ru", "hy"];
 const escape = (value: unknown) =>
@@ -24,7 +25,7 @@ export function canonicalPublicPath(pathname:string,defaultLanguage:AppLanguage=
  const normalized=pathname.replace(/\/+$/,'')||'/'+defaultLanguage;
  return /^\/(fa|en|ru|hy)$/.test(normalized)?normalized+'/':normalized;
 }
-export function publicPage(state: ClientState, rawPath: string, base: string) {
+export function publicPage(state: ClientState, rawPath: string, base: string, staging = false) {
   const url = new URL(rawPath, "https://local.invalid");
   let parts: string[];
   try {
@@ -45,6 +46,15 @@ export function publicPage(state: ClientState, rawPath: string, base: string) {
   const lang = languages.includes(parts[0] as AppLanguage)
     ? (parts[0] as AppLanguage)
     : "fa";
+  if (staging) state = {
+    ...state,
+    hostels: state.hostels.map(showcaseHostel),
+    rentals: state.rentals.map(showcaseRental),
+    articles: state.articles.map(showcaseArticle),
+    services: state.services?.map(showcaseService),
+    jobs: state.jobs?.map(job => showcaseJob(job, lang)),
+    tours: state.tours?.map(tour => showcaseTour(tour, lang)),
+  };
   const section = parts[1];
   let title = intro[lang] + " · YEREVANHUB",
     description = intro[lang],
@@ -183,8 +193,9 @@ export function renderPublicHtml(
   state: ClientState,
   rawPath: string,
   base: string,
+  staging = false,
 ) {
-  const page = publicPage(state, rawPath, base);
+  const page = publicPage(state, rawPath, base, staging);
   const stripped = template
     .replace(/<link[^>]+rel=["'](?:canonical|alternate)["'][^>]*>/gi,'')
     .replace(/<meta[^>]+name=["']robots["'][^>]*>/gi,'')

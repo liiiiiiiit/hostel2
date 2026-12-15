@@ -11,6 +11,9 @@ import type { Tour } from '../types';
 import { createRequestId } from '../utils/request-id';
 import { tourStatusLabel } from '../utils/tour-status';
 import { isPublicTour } from '../utils/tour-visibility';
+import { StayPhoto } from '../components/StayPhoto';
+import { showcaseTour } from '../utils/staging-showcase';
+import { stagingShowcase } from '../utils/staging-mode';
 
 type Draft = Omit<Tour, 'owned'>;
 const limits = { title: 140, organizer: 140, destination: 200, departure: 200, schedule: 200, duration: 100, contact: 250 } as const;
@@ -32,7 +35,9 @@ export function ToursView({ mode, tourId }: {
   const [message, setMessage] = useState('');
   const admin = mode === 'admin' && state.currentUser?.role === 'admin';
   const managing = mode !== 'public';
-  const tours = (state.tours ?? []).filter(tour => admin || (managing ? tour.owned : isPublicTour(tour)));
+  const showPhotos = !managing && stagingShowcase();
+  const tours = (state.tours ?? []).filter(tour => admin || (managing ? tour.owned : isPublicTour(tour)))
+    .map(tour => showPhotos ? showcaseTour(tour, currentLang) : { ...tour, coverImage: undefined });
   function edit(tour?: Tour) {
     setMessage('');
     setDraft(tour ? { ...tour } : newTour());
@@ -90,6 +95,7 @@ export function ToursView({ mode, tourId }: {
       </form> : <div className="grid gap-4 md:grid-cols-2">
         {!tours.length && <p className="surface p-5">{managing ? t.none : t.empty}</p>}
         {tours.map(tour => <article key={tour.id} id={"tour-" + tour.id} className="scroll-mt-28 surface min-w-0 space-y-4 p-5 [overflow-wrap:anywhere]">
+          {tour.coverImage && <StayPhoto src={tour.coverImage} alt="" className="aspect-[16/9] rounded-xl" />}
           <header className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xl font-bold" dir="auto">{tour.title}</h3>{managing&&tour.moderationFeedback&&<p dir="auto">{tour.moderationFeedback}</p>}
             {managing && <span className="status-pill">{tourStatusLabel(tour, currentLang)}</span>}
@@ -101,7 +107,7 @@ export function ToursView({ mode, tourId }: {
           </dl>
           <p dir="auto" className="whitespace-pre-line">{tour.description}</p>
           <p>{t.price} · <strong>{tour.price === null ? t.ask : tour.price.toLocaleString(currentLang)}</strong></p>
-          <p>{t.contact} · <bdi>{tour.contact}</bdi></p>
+          {tour.contact && <p>{t.contact} · <bdi>{tour.contact}</bdi></p>}
           {!managing && <TourBookingForm tour={tour} />}
           {managing && tour.hidden && tour.moderationStatus && <p>{t.hidden}</p>}
           {managing && <div className="flex flex-wrap gap-3"><button disabled={busy} className="button-secondary" onClick={() => edit(tour)}>{t.edit}</button>

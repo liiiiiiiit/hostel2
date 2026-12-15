@@ -10,6 +10,8 @@ import { HeroCarousel } from '../components/HeroCarousel';
 import type {PublicCampaign} from '../types/marketing';
 import { stayExperience } from '../i18n/stayExperience';
 import { StayPhoto } from '../components/StayPhoto';
+import { showcaseJob, showcaseTour } from '../utils/staging-showcase';
+import { stagingShowcase } from '../utils/staging-mode';
 import { homeExperience } from '../i18n/homeExperience';
 import { PublicPreviewNotice } from '../components/PublicPreviewNotice';
 import React, { useState } from 'react';
@@ -44,8 +46,11 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
   const text = publicSiteText(currentLang);
   const ux = homeExperience(currentLang);
   const listings = homeListings[currentLang], jobCopy = jobsText[currentLang], tourCopy = toursText[currentLang];
-  const featuredJobs = jobs.filter(job => job.status === 'open' && job.approved !== false && job.acceptingApplications !== false).slice(0,6);
-  const featuredTours = tours.filter(isPublicTour).slice(0,6);
+  const staging = stagingShowcase();
+  const featuredJobs = jobs.filter(job => job.status === 'open' && job.approved !== false && job.acceptingApplications !== false).slice(0,6)
+    .map(job => staging ? showcaseJob(job, currentLang) : { ...job, coverImage: undefined });
+  const featuredTours = tours.filter(isPublicTour).slice(0,6)
+    .map(tour => staging ? showcaseTour(tour, currentLang) : { ...tour, coverImage: undefined });
   const serviceCopy=servicesText[currentLang];
   const featuredServices=services.filter(s=>isPublicService(s,serviceCategories)).sort((a,b)=>Number(b.isFeatured)-Number(a.isFeatured)||b.updatedAt.localeCompare(a.updatedAt)).slice(0,6);
   const design = stayExperience(currentLang);
@@ -155,6 +160,7 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
         {loading ? <ContentLoading lang={currentLang} listings /> : unavailable ? <p className="py-5 text-sm text-slate-500">{loadingText(currentLang).unavailable}</p> :
           !featuredJobs.length ? <p className="surface p-5 text-sm text-slate-500">{jobCopy.empty}</p> :
           <StayCarousel lang={currentLang} label={jobCopy.jobs}>{featuredJobs.map(job => <article key={job.id} className="surface flex h-full min-w-0 flex-col gap-4 p-5 [overflow-wrap:anywhere]">
+            {job.coverImage && <StayPhoto src={job.coverImage} alt="" className="aspect-[16/9] rounded-xl" />}
             <div className="flex items-start gap-3"><BriefcaseBusiness className="mt-1 size-6 shrink-0 text-[#567963]" aria-hidden="true"/><div className="min-w-0"><h3 className="text-lg font-semibold" dir="auto"><button type="button" className="text-start hover:underline" onClick={() => onNavigate('jobs',{jobId:job.id})}>{job.title}</button></h3><p className="mt-1 text-sm text-slate-500" dir="auto">{job.company}</p></div></div>
             <p className="flex gap-2 text-sm text-slate-500"><MapPin className="size-4 shrink-0" aria-hidden="true"/><bdi>{job.location}</bdi></p>
             <p className="text-sm" dir="auto">{job.schedule}</p>
@@ -168,6 +174,7 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
         {loading ? <ContentLoading lang={currentLang} listings /> : unavailable ? <p className="py-5 text-sm text-slate-500">{loadingText(currentLang).unavailable}</p> :
           !featuredTours.length ? <p className="surface p-5 text-sm text-slate-500">{tourCopy.empty}</p> :
           <StayCarousel lang={currentLang} label={tourCopy.nav}>{featuredTours.map(tour => <article key={tour.id} className="surface flex h-full min-w-0 flex-col gap-4 p-5 [overflow-wrap:anywhere]">
+            {tour.coverImage && <StayPhoto src={tour.coverImage} alt="" className="aspect-[16/9] rounded-xl" />}
             <div className="flex items-start gap-3"><Compass className="mt-1 size-6 shrink-0 text-[#567963]" aria-hidden="true"/><div className="min-w-0"><h3 className="text-lg font-semibold" dir="auto"><button type="button" className="text-start hover:underline" onClick={() => onNavigate('tours',{tourId:tour.id})}>{tour.title}</button></h3><p className="mt-1 text-sm text-slate-500" dir="auto">{tour.organizer}</p></div></div>
             <p className="flex gap-2 text-sm text-slate-500"><MapPin className="size-4 shrink-0" aria-hidden="true"/><bdi>{tour.destination}</bdi></p>
             <p className="flex gap-2 text-sm"><CalendarDays className="size-4 shrink-0" aria-hidden="true"/><bdi>{tour.schedule}</bdi></p>

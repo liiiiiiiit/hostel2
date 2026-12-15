@@ -60,5 +60,5 @@ export async function ensureDatabaseEnvironment(client:Client,env:NodeJS.Process
 }
 export function environmentHtml(html:string,env:NodeJS.ProcessEnv=process.env){
  if(applicationEnvironment(env)!=='staging')return html;
- return html.replace(/<meta[^>]+name=["']robots["'][^>]*>/gi,'').replace('</head>','<meta name="robots" content="noindex,nofollow,noarchive"><meta name="yh-environment" content="staging"></head>').replace(/(<body[^>]*>)/i,'$1<aside class="environment-indicator" role="status" dir="ltr">STAGING · TEST ENVIRONMENT</aside>');
+ return html.replace(/<meta[^>]+name=["']robots["'][^>]*>/gi,'').replace('</head>','<meta name="robots" content="noindex,nofollow,noarchive"><meta name="yh-environment" content="staging"></head>');
 }

@@ -19,7 +19,8 @@ import { parseRoute, routeHash } from './utils/navigation';
 import { useLanguage } from './context/LanguageContext';
 import { ContentLoading } from './components/ContentLoading';
 import { loadingText, utilityText, type StartupStatus } from './i18n/loading';
-import { stagingHostelPhotos } from './utils/staging-hostel-photos';
+import { showcaseArticle, showcaseHostel, showcaseRental, showcaseReview } from './utils/staging-showcase';
+import { stagingShowcase } from './utils/staging-mode';
 
 const RecommendationsView=lazy(()=>import('./views/RecommendationsView').then(m=>({default:m.RecommendationsView})));
 const AccountActionView=lazy(()=>import('./components/AccountSettings').then(m=>({default:m.AccountActionView})));
@@ -50,7 +51,7 @@ const SavedPlacesView = lazy(() => import('./views/SavedPlacesView').then(module
 export default function App({ startupStatus = 'ready', onStartupRetry }: { startupStatus?: StartupStatus; onStartupRetry?: () => void } = {}) {
   const [storeState, setStoreState] = useState(() => appStore.getState());
   const { currentLang, setLanguage } = useLanguage();
-  const staging = document.head.querySelector('meta[name="yh-environment"]')?.getAttribute('content') === 'staging';
+  const staging = stagingShowcase();
   const navigationVersion = useRef(0);
   const mainRef = useRef<HTMLElement>(null);
   const requestedTracking = useRef({ booking: '', inquiry: '' });
@@ -123,7 +124,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
   useEffect(()=>{
     const isPrivate=!!window.location.hash||['admin','manager','account','account-action','booking-track','rental-track','saved','not-found'].includes(activeView);
-    const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage(storeState,pagePath+window.location.search,window.location.origin);
+    const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage(storeState,pagePath+window.location.search,window.location.origin,staging);
     document.title=isPrivate?'YEREVANHUB':page.title;
     const meta=(name:string,value:string,property=false)=>{const selector=property?`meta[property="${name}"]`:`meta[name="${name}"]`;let element=document.head.querySelector(selector);if(!element){element=document.createElement('meta');element.setAttribute(property?'property':'name',name);document.head.appendChild(element);}element.setAttribute('content',value);};
     meta('robots',staging||isPrivate?'noindex,nofollow':page.status===404||page.noindex?'noindex,nofollow':'index,follow');meta('description',isPrivate?'':page.description??'');meta('og:title',isPrivate?'YEREVANHUB':page.title,true);meta('og:description',isPrivate?'':page.description??'',true);if(!isPrivate&&page.image)meta('og:image',new URL(page.image,window.location.origin).href,true);else document.head.querySelector('meta[property="og:image"]')?.remove();
@@ -145,18 +146,24 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     </div>
   );
 
+  const displayArticle = (article: ReturnType<typeof appStore.getArticles>[number]) =>
+    articleInLanguage(staging ? showcaseArticle(article) : article, currentLang);
   // Render current view
   const publicHostels = () => {
     const hostels = appStore.getHostels();
-    return staging ? hostels.map(stagingHostelPhotos) : hostels;
+    return staging ? hostels.map(showcaseHostel) : hostels;
+  };
+  const publicRentals = () => {
+    const rentals = appStore.getRentals();
+    return staging ? rentals.map(showcaseRental) : rentals;
   };
   const renderHome = () => <HomeView
     campaigns={campaigns}
     loading={startupStatus === 'loading'} unavailable={startupStatus === 'error'}
     services={storeState.services ?? []} serviceCategories={storeState.serviceCategories ?? []}
     jobs={storeState.jobs ?? []} tours={storeState.tours ?? []}
-    currentLang={currentLang} hostels={publicHostels()} rentals={appStore.getRentals()}
-    articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
+    currentLang={currentLang} hostels={publicHostels()} rentals={publicRentals()}
+    articles={appStore.getArticles().flatMap(article=>displayArticle(article)??[])}
     phrases={appStore.getPhrases()} onNavigate={handleNavigate}
     getHostelRating={id => appStore.getHostelAverageRating(id)} />;
   const renderView = () => {
@@ -202,8 +209,8 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
             key={`${hostel.id}:${viewParams.checkIn ?? ''}:${viewParams.checkOut ?? ''}:${viewParams.guests ?? ''}`}
             initialBooking={viewParams}
             currentLang={currentLang}
-            hostel={staging ? stagingHostelPhotos(hostel) : hostel}
-            reviews={reviews}
+            hostel={staging ? showcaseHostel(hostel) : hostel}
+            reviews={staging ? reviews.map(review => showcaseReview(review, currentLang)) : reviews}
             onNavigate={handleNavigate}
             getHostelRating={id => appStore.getHostelAverageRating(id)}
           />
@@ -230,7 +237,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
           <RentalsView
             currentLang={currentLang}
             key={JSON.stringify(viewParams)}
-            rentals={appStore.getRentals()}
+            rentals={publicRentals()}
             onNavigate={handleNavigate}
             initialFilter={viewParams}
           />
@@ -243,7 +250,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
           <RentalDetailView
             key={rental.id}
             currentLang={currentLang}
-            rental={rental}
+            rental={staging ? showcaseRental(rental) : rental}
             onNavigate={handleNavigate}
           />
         );
@@ -268,18 +275,19 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
         return (
           <GuideView
             currentLang={currentLang}
-            articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
+            articles={appStore.getArticles().flatMap(article=>displayArticle(article)??[])}
             onNavigate={handleNavigate}
           />
         );
 
       case 'article-detail': {
         const slug = viewParams?.slug || 'armenia-visa-and-residency-guide-for-iranians-2026';
-        const originalArticle=appStore.getArticleBySlug(slug);const article=originalArticle?articleInLanguage(originalArticle,currentLang):undefined;
+        const originalArticle=appStore.getArticleBySlug(slug);const article=originalArticle?displayArticle(originalArticle):undefined;
         if (!article || article.status !== 'published') return unavailable();
         const related = storeState.articles
-          .filter(a => a.id !== article.id && a.category === article.category && a.status === 'published')
-          .slice(0, 2);
+          .filter(a => a.id !== article.id && a.category === originalArticle?.category && a.status === 'published')
+          .slice(0, 2)
+          .flatMap(a => displayArticle(a) ?? []);
         return (
           <ArticleDetailView
             currentLang={currentLang}

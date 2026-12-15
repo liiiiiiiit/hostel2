@@ -1,0 +1,22 @@
+{
+  "seed": "yerevan-staging-showcase-v1",
+  "photoGallery": true,
+  "showcase": true,
+  "counts": {
+    "hostels": 26,
+    "roomTypes": 104,
+    "managers": 14,
+    "travelers": 40,
+    "rentals": 44,
+    "rentalInquiries": 44,
+    "jobs": 48,
+    "jobApplications": 96,
+    "tours": 36,
+    "tourBookings": 54,
+    "services": 54,
+    "serviceRequests": 36,
+    "articles": 28,
+    "reservations": 80,
+    "reviews": 50
+  }
+}

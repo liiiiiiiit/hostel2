@@ -1,4 +1,4 @@
-import type { Hostel } from '../types';
+import type { Hostel } from '../types/index.js';
 
 const sampleGallery = [
   '/images/hero/hostels.webp',

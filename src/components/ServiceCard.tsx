@@ -2,7 +2,10 @@ import { MapPin, ShieldCheck, ArrowUpRight, Stethoscope, Utensils, Languages, Sp
 import type { AppLanguage, ServiceCategory, ServiceListing } from '../types';
 import { servicesText } from '../i18n/services';
 import { StayPhoto } from './StayPhoto';
-export function ServiceCard({service,category,language,onNavigate}:{service:ServiceListing;category?:ServiceCategory;language:AppLanguage;onNavigate:(view:string,params?:Record<string,unknown>)=>void}){
+import { showcaseService } from '../utils/staging-showcase';
+import { stagingShowcase } from '../utils/staging-mode';
+export function ServiceCard({service: listing,category,language,onNavigate}:{service:ServiceListing;category?:ServiceCategory;language:AppLanguage;onNavigate:(view:string,params?:Record<string,unknown>)=>void}){
+ const service = stagingShowcase() ? showcaseService(listing) : listing;
  const t=servicesText[language];
  const Icon=({medical:Stethoscope,dining:Utensils,legal:Languages,wellness:Sparkles,finance:Landmark,other:Grid2X2} as const)[category?.icon??'other']??Grid2X2;
  return <article className="surface flex h-full min-w-0 flex-col overflow-hidden [overflow-wrap:anywhere]" data-testid="service-card">

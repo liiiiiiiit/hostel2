@@ -297,3 +297,16 @@ DOTENV_CONFIG_PATH=/ABSOLUTE/NEW/PRIVATE/SANDBOX/sandbox.env npm run demo:seed -
 `--init` فقط در testing و برای فایل DB غایب مجاز است؛ نمی‌تواند staging یا دیتابیس موجود را reset کند. مدیر sandbox با رمز تصادفی ساخته و در `demo/bootstrap.demo-manifest.json` نگه داشته می‌شود. در صورت قطع اولین init و باقی‌ماندن فایل ناقص، مسیرها را بررسی یا sandbox جدید بسازید؛ فایل موجود خودکار overwrite نمی‌شود.
 
 نتایج اجرا، شمارش‌های واقعی و محدودیت‌های بررسی در [DEMO_DATA_VERIFICATION.md](DEMO_DATA_VERIFICATION.md) ثبت شده‌اند.
+
+## کاتالوگ پرشمار staging
+
+پس از نصب نسخه و تأیید بکاپ staging، همان محیط و کاربر این راهنما را برای ساخت کاتالوگ استفاده کنید.
+
+```bash
+npm run demo:status
+npm run demo:seed -- --config ops/staging/showcase.json
+```
+
+سری `yerevan-staging-showcase-v1` شامل ۲۶ هاستل، ۴۴ ملک، ۴۸ شغل، ۳۶ تور، ۵۴ خدمت و ۲۸ مقاله است. تعدادی آگهی برای سنجش وضعیت‌های انتشار در پنل مدیریت نگه داشته می‌شوند. اگر سری با وضعیت `imported` موجود است، همان شناسه را برای اعتبارسنجی استفاده کنید. نام‌ها و عکس‌ها برای کاتالوگ خصوصی staging آماده شده‌اند و شناسه‌ها و منشأ دسته برای بررسی مدیر محفوظ است.
+
+عکس‌های سوان، دیلیجان و گغارد به‌ترتیب از [Vera Emilie](https://www.pexels.com/photo/a-view-of-the-ocean-and-mountains-from-a-boat-17589704/)، [نمای تپه‌های دیلیجان](https://www.pexels.com/photo/view-of-hills-24709184/) و [Vladimir Konoplev](https://www.pexels.com/photo/medieval-monastery-geghard-kotayk-province-of-armenia-11885451/) با [مجوز Pexels](https://www.pexels.com/license/) تهیه شده‌اند. منابع عکس‌های نمونهٔ کاریابی، اجاره و خدمات در `server/demo/photos/README.md` و `docs/hero-carousel.md` آمده است.
