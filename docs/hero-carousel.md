@@ -10,15 +10,17 @@ The existing `HomeView` already renders the component, so no additional setup is
 ## Content and images
 
 Edit `src/i18n/heroSlides.ts`. The central array contains all six service destinations,
-Unsplash image URLs, crop positions, photo sources and EN/FA/RU/HY content. Use the
+bundled WebP image paths, crop positions, photo sources and EN/FA/RU/HY content. Use the
 `copy` object for translated chip labels, badges, headlines, descriptions and CTA labels.
 CTA URLs come from the existing localized router; normal clicks use client navigation,
 and modified clicks can open a new tab.
 
-The accommodation and workspace photos illustrate service categories. They are not
-photographs of specific advertised listings. Garni, the Cascade city view and the café
-photographs have their location and source credits stored beside the image URL.
-The existing `StayPhoto` fallback preserves the layout if an external image fails.
+The accommodation and workspace photos illustrate service categories. The six photos
+in `public/images/hero` are served from the site's origin under the
+[Unsplash License](https://unsplash.com/license). The source links and location credits
+are recorded beside the corresponding slide. The staging-only sample galleries reuse
+the introductory hostel image and the hostel demo photos credited in
+`server/demo/photos/README.md`.
 
 ## Playback and input
 
@@ -47,5 +49,6 @@ The hero browser audit uses an isolated temporary SQLite database. It checks eve
 slide and CTA route in all four languages at 320, 390, 820 and 1440 pixels with 125%
 text, plus real touch swipes, keyboard direction, hover pause/resume, the five-second
 progress clock and reduced-motion behavior. It does not modify production data.
-Optional `HERO_IMAGE_FIXTURES` and `HERO_SCREENSHOTS` directories support offline image
-fixtures and screenshots. `BROWSER_ARGS` can supply a JSON array of launch arguments.
+The audit blocks external requests and checks that each bundled slide photo decodes.
+`HERO_SCREENSHOTS` can be set to an output directory. `BROWSER_ARGS` can supply a JSON
+array of launch arguments.

@@ -23,11 +23,6 @@ server.stderr.on('data', data => { output += data; });
 const errors = [];
 const expected = ['hostels', 'apartments', 'tours', 'jobs', 'guide', 'translator'];
 const views = ['hostels', 'rentals', 'tours', 'jobs', 'guides', 'translator'];
-const imageRoutes = new Map([
-  ['1555854877-bab0e564b8d5', '0'], ['1522708323590-d24dbb6b0267', '1'],
-  ['1695571803413-77ad09429eeb', '2'], ['1521737711867-e3b97375f902', '3'],
-  ['1747598666832-2a106fce4ce7', '4'], ['1585236616251-9fd0f67b0000', '5'],
-]);
 async function waitFor(condition, message) {
   for (let count = 0; count < 150; count++) {
     if (await condition()) return;
@@ -45,14 +40,9 @@ try {
     await launch();
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
     await context.addInitScript(lang => { localStorage.setItem('yerevanhub_lang', lang); localStorage.setItem('yerevanhub_theme', 'dark'); }, language);
-    // Local fixture support allows reproducible visual tests without third-party requests.
-    await context.route('**/*', async route => {
-      const url = route.request().url();
-      if (url.startsWith(origin)) return route.continue();
-      const photo = [...imageRoutes].find(([id]) => url.includes(id));
-      if (photo && process.env.HERO_IMAGE_FIXTURES) return route.fulfill({ path: path.join(process.env.HERO_IMAGE_FIXTURES, `${photo[1]}.jpg`), contentType: 'image/jpeg' });
-      return route.abort();
-    });
+    await context.route('**/*', (route) =>
+      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+    );
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${origin}/${language}/`);
@@ -68,6 +58,10 @@ try {
         assert.equal(await hero.getAttribute('data-slide'), expected[index]);
         assert.match(await page.locator('.hero-slide-actions a').getAttribute('href'), new RegExp(`/${views[index]}$`));
         await page.locator('.hero-slide-copy h1').waitFor();
+        await page.waitForFunction((expectedPath) => {
+          const image = document.querySelector('.hero-slide-photo img');
+          return image?.getAttribute('src') === expectedPath && image.complete && image.naturalWidth > 0;
+        }, `/images/hero/${expected[index]}.webp`);
         const fits = await hero.evaluate(element => {
           const slide = element.querySelector('.hero-slide').getBoundingClientRect();
           const copy = element.querySelector('.hero-slide-copy').getBoundingClientRect();

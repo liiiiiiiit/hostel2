@@ -20,7 +20,8 @@ import { generatePlan, planHash, defaults } from "./demo/fixtures.js";
 import { capture } from "./demo/provenance.js";
 import { createApi } from "./api.js";
 import { verifyPassword } from "./passwords.js";
-import type { User } from "../src/types/index.js";
+import { stagingHostelPhotos } from "../src/utils/staging-hostel-photos.js";
+import type { Hostel, User } from "../src/types/index.js";
 const baseEnv = {
   APP_ENV: "testing",
   NODE_ENV: "test",
@@ -307,6 +308,21 @@ test("full requested ecosystem persists, preserves baseline, validates every rel
     0,
   );
 });
+test("staging shows a sample gallery for old fixture covers while retaining uploaded photos", () => {
+  const legacy = generatePlan(small).hostels[0] as Hostel;
+  const full = generatePlan({ ...small, photoGallery: true }).hostels[0] as Hostel;
+  const custom = { ...legacy, photos: [full.photos[0]] };
+  const real = { ...legacy, slug: "owner-hostel", photos: [] };
+
+  const display = stagingHostelPhotos(legacy);
+  assert.equal(new Set(display.photos).size, 3);
+  assert(display.photos.every((url) => url.startsWith("/images/")));
+  assert.equal(legacy.photos.length, 1);
+  assert.equal(stagingHostelPhotos(full), full);
+  assert.equal(stagingHostelPhotos(custom), custom);
+  assert.equal(stagingHostelPhotos(real), real);
+});
+
 test("photo galleries import beside a legacy batch, serve local images and roll back partial writes", async (t) => {
   const f = await fixture(t);
   const legacy = await f.manager.generate(f.admin, small);

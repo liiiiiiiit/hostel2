@@ -19,6 +19,7 @@ import { parseRoute, routeHash } from './utils/navigation';
 import { useLanguage } from './context/LanguageContext';
 import { ContentLoading } from './components/ContentLoading';
 import { loadingText, utilityText, type StartupStatus } from './i18n/loading';
+import { stagingHostelPhotos } from './utils/staging-hostel-photos';
 
 const RecommendationsView=lazy(()=>import('./views/RecommendationsView').then(m=>({default:m.RecommendationsView})));
 const AccountActionView=lazy(()=>import('./components/AccountSettings').then(m=>({default:m.AccountActionView})));
@@ -49,6 +50,7 @@ const SavedPlacesView = lazy(() => import('./views/SavedPlacesView').then(module
 export default function App({ startupStatus = 'ready', onStartupRetry }: { startupStatus?: StartupStatus; onStartupRetry?: () => void } = {}) {
   const [storeState, setStoreState] = useState(() => appStore.getState());
   const { currentLang, setLanguage } = useLanguage();
+  const staging = document.head.querySelector('meta[name="yh-environment"]')?.getAttribute('content') === 'staging';
   const navigationVersion = useRef(0);
   const mainRef = useRef<HTMLElement>(null);
   const requestedTracking = useRef({ booking: '', inquiry: '' });
@@ -124,7 +126,6 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage(storeState,pagePath+window.location.search,window.location.origin);
     document.title=isPrivate?'YEREVANHUB':page.title;
     const meta=(name:string,value:string,property=false)=>{const selector=property?`meta[property="${name}"]`:`meta[name="${name}"]`;let element=document.head.querySelector(selector);if(!element){element=document.createElement('meta');element.setAttribute(property?'property':'name',name);document.head.appendChild(element);}element.setAttribute('content',value);};
-    const staging=document.head.querySelector('meta[name="yh-environment"]')?.getAttribute('content')==='staging';
     meta('robots',staging||isPrivate?'noindex,nofollow':page.status===404||page.noindex?'noindex,nofollow':'index,follow');meta('description',isPrivate?'':page.description??'');meta('og:title',isPrivate?'YEREVANHUB':page.title,true);meta('og:description',isPrivate?'':page.description??'',true);if(!isPrivate&&page.image)meta('og:image',new URL(page.image,window.location.origin).href,true);else document.head.querySelector('meta[property="og:image"]')?.remove();
     meta('og:locale',({fa:'fa_IR',en:'en_US',ru:'ru_RU',hy:'hy_AM'})[currentLang],true);
     meta('og:url',window.location.origin+(isPrivate?'/':pagePath),true);
@@ -134,7 +135,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     for(const node of document.head.querySelectorAll('link[hreflang]'))node.remove();
     if(!isPrivate&&!staging&&!page.noindex&&page.status===200)for(const lang of ['fa','en','ru','hy']){if(activeView==='article-detail'){const original=storeState.articles.find(a=>a.slug===viewParams.slug||a.id===viewParams.slug);if(!original||!articleInLanguage(original,lang as AppLanguage))continue;}const link=document.createElement('link');link.rel='alternate';link.hreflang=lang;link.href=window.location.origin+pagePath.replace(/^\/(fa|en|ru|hy)/,'/'+lang);document.head.appendChild(link);}
     const fallback=document.head.querySelector('link[hreflang="fa"]');if(fallback){const node=document.createElement('link');node.rel='alternate';node.hreflang='x-default';node.href=(fallback as HTMLLinkElement).href;document.head.appendChild(node);}
-  },[activeView,currentLang,storeState,viewParams]);
+  },[activeView,currentLang,storeState,viewParams,staging]);
   const currentUser = storeState.currentUser;
 
   const unavailable = () => (
@@ -145,12 +146,16 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
   );
 
   // Render current view
+  const publicHostels = () => {
+    const hostels = appStore.getHostels();
+    return staging ? hostels.map(stagingHostelPhotos) : hostels;
+  };
   const renderHome = () => <HomeView
     campaigns={campaigns}
     loading={startupStatus === 'loading'} unavailable={startupStatus === 'error'}
     services={storeState.services ?? []} serviceCategories={storeState.serviceCategories ?? []}
     jobs={storeState.jobs ?? []} tours={storeState.tours ?? []}
-    currentLang={currentLang} hostels={appStore.getHostels()} rentals={appStore.getRentals()}
+    currentLang={currentLang} hostels={publicHostels()} rentals={appStore.getRentals()}
     articles={appStore.getArticles().flatMap(article=>articleInLanguage(article,currentLang)??[])}
     phrases={appStore.getPhrases()} onNavigate={handleNavigate}
     getHostelRating={id => appStore.getHostelAverageRating(id)} />;
@@ -181,7 +186,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
           <HostelsView
             key={JSON.stringify(viewParams)}
             currentLang={currentLang}
-            hostels={appStore.getHostels()}
+            hostels={publicHostels()}
             onNavigate={handleNavigate}
             getHostelRating={id => appStore.getHostelAverageRating(id)}
             initialFilter={viewParams}
@@ -197,7 +202,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
             key={`${hostel.id}:${viewParams.checkIn ?? ''}:${viewParams.checkOut ?? ''}:${viewParams.guests ?? ''}`}
             initialBooking={viewParams}
             currentLang={currentLang}
-            hostel={hostel}
+            hostel={staging ? stagingHostelPhotos(hostel) : hostel}
             reviews={reviews}
             onNavigate={handleNavigate}
             getHostelRating={id => appStore.getHostelAverageRating(id)}

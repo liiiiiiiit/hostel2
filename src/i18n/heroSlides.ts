@@ -12,11 +12,11 @@ export type HeroSlide = {
   photoSource: string;
   copy: Record<AppLanguage, HeroCopy>;
 };
-const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1920&q=85`;
+const photo = (name: string) => `/images/hero/${name}.webp`;
 
 export const heroSlides: readonly HeroSlide[] = [
   {
-    id: 'hostels', view: 'hostels', image: photo('photo-1555854877-bab0e564b8d5'),
+    id: 'hostels', view: 'hostels', image: photo('hostels'),
     photoCredit: 'Unsplash · illustrative shared stay', photoSource: 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5',
     copy: {
       en: { chip: 'Hostels', badge: 'Hostels & Rooms', headline: 'Stay Smart. Meet Fellow Travelers.', subtitle: 'Compare shared beds, women-only dorms, and private rooms in central Yerevan.', cta: 'Explore Hostels' },
@@ -26,7 +26,7 @@ export const heroSlides: readonly HeroSlide[] = [
     },
   },
   {
-    id: 'apartments', view: 'rentals', image: photo('photo-1522708323590-d24dbb6b0267'),
+    id: 'apartments', view: 'rentals', image: photo('apartments'),
     photoCredit: 'Unsplash · illustrative apartment', photoSource: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267',
     copy: {
       en: { chip: 'Apartments', badge: 'Homes & Apartments', headline: 'Your Private Home in Yerevan.', subtitle: 'Verified furnished apartments for short stays or monthly living across top neighborhoods.', cta: 'Browse Apartments' },
@@ -36,7 +36,7 @@ export const heroSlides: readonly HeroSlide[] = [
     },
   },
   {
-    id: 'tours', view: 'tours', image: photo('photo-1695571803413-77ad09429eeb'), imagePosition: 'center 45%',
+    id: 'tours', view: 'tours', image: photo('tours'), imagePosition: 'center 45%',
     photoCredit: 'Tony Todesky · Garni, Armenia', photoSource: 'https://unsplash.com/photos/sP5DqGyt_fc',
     copy: {
       en: { chip: 'Tours', badge: 'Tours & Excursions', headline: 'Discover Armenia Beyond the City.', subtitle: 'Curated day trips to Lake Sevan, Garni, Geghard, Dilijan, and hidden cultural gems.', cta: 'Explore Tours' },
@@ -46,7 +46,7 @@ export const heroSlides: readonly HeroSlide[] = [
     },
   },
   {
-    id: 'jobs', view: 'jobs', image: photo('photo-1521737711867-e3b97375f902'),
+    id: 'jobs', view: 'jobs', image: photo('jobs'),
     photoCredit: 'Unsplash · illustrative collaborative workspace', photoSource: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902',
     copy: {
       en: { chip: 'Jobs', badge: 'Jobs & Careers', headline: 'Find Work & Opportunities in Armenia.', subtitle: 'Browse verified job listings, remote roles, and career openings for locals and expats in Yerevan.', cta: 'Find Jobs' },
@@ -56,7 +56,7 @@ export const heroSlides: readonly HeroSlide[] = [
     },
   },
   {
-    id: 'guide', view: 'guide', image: photo('photo-1747598666832-2a106fce4ce7'), imagePosition: 'center 40%',
+    id: 'guide', view: 'guide', image: photo('guide'), imagePosition: 'center 40%',
     photoCredit: 'Rafael Ishkhanyan · Cascade, Yerevan', photoSource: 'https://unsplash.com/photos/9wrmrLH4A_8',
     copy: {
       en: { chip: 'City Guide', badge: 'Travel & City Guide', headline: 'Arrive Ready. Navigate Like a Local.', subtitle: 'Practical step-by-step guides on SIM cards, airport transfers, transport, and daily life.', cta: 'Open Travel Guide' },
@@ -66,7 +66,7 @@ export const heroSlides: readonly HeroSlide[] = [
     },
   },
   {
-    id: 'translator', view: 'translator', image: photo('photo-1585236616251-9fd0f67b0000'),
+    id: 'translator', view: 'translator', image: photo('translator'),
     photoCredit: 'Norayr Grigoryan · café culture, Yerevan', photoSource: 'https://unsplash.com/photos/a7HPLJua3KQ',
     copy: {
       en: { chip: 'Translator', badge: '4-Language Companion', headline: 'Speak Freely Anywhere in Yerevan.', subtitle: 'Instant private translator & verified travel phrases in Persian, English, Russian, and Armenian.', cta: 'Try Translator' },
