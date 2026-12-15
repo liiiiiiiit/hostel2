@@ -49,6 +49,8 @@ try {
     await page.locator('#site-preloader').waitFor({ state: 'detached' });
     const hero = page.locator('.hero-carousel');
     await hero.waitFor();
+    assert.equal(await hero.locator('.hero-story-toolbar button').count(), 0);
+    assert((await hero.locator('.hero-carousel-controls .hero-playback').innerText()).trim());
     // Category navigation and real CTA destinations, including enlarged text.
     for (const width of [320, 390, 820, 1440]) {
       await page.setViewportSize({ width, height: 844 });

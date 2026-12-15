@@ -142,9 +142,29 @@
   transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
 }
 .hero-glass-button:hover { border-color: rgb(232 194 107 / 65%); background: rgb(255 255 255 / 12%); }
-.hero-playback:disabled { opacity: .5; cursor: default; }
 .hero-desktop-arrows { display: none; }
-.hero-carousel-controls { position: relative; padding-block: 0 18px; padding-inline: clamp(16px, 3vw, 36px); }
+.hero-carousel-controls {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0 18px;
+  padding-inline: clamp(16px, 3vw, 36px);
+}
+.hero-playback {
+  justify-self: start;
+  align-self: center;
+  min-height: 44px;
+  padding-inline: .25rem;
+  color: #f2e2be;
+  font-size: .75rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.hero-playback:disabled { opacity: .5; cursor: default; }
+@media (min-width: 1024px) {
+  .hero-carousel-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; }
+}
 .hero-categories {
   display: flex;
   gap: 8px;

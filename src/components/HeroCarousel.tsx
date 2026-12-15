@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, BedDouble, House, Compass, BriefcaseBusiness, BookOpen, Languages, Pause, Play,Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, House, Compass, BriefcaseBusiness, BookOpen, Languages, Tag } from 'lucide-react';
 import type { AppLanguage } from '../types';
 import { heroSlides, heroLabels, HERO_DURATION_MS } from '../i18n/heroSlides';
 import { browserPath } from '../utils/public-routes';
@@ -131,10 +131,6 @@ export function HeroCarousel({ language, onNavigate,campaigns=[] }: {
         </span>)}
       </div>
       <span className="hero-story-count" aria-hidden="true">{String(active + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
-      <button type="button" className="hero-glass-button hero-playback" disabled={reducedMotion}
-        onClick={() => setManualPause(value => !value)} aria-label={manualPause ? labels.play : labels.pause} aria-pressed={manualPause}>
-        {manualPause || reducedMotion ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-      </button>
     </div>
     <div className="hero-carousel-controls">
       <div className="hero-categories" ref={categoriesRef} role="group" aria-label={labels.categories}>
@@ -146,6 +142,10 @@ export function HeroCarousel({ language, onNavigate,campaigns=[] }: {
           </button>;
         })}
       </div>
+      <button type="button" className="hero-playback" disabled={reducedMotion}
+        onClick={() => setManualPause(value => !value)} aria-pressed={manualPause}>
+        {manualPause || reducedMotion ? labels.play : labels.pause}
+      </button>
     </div>
   </section>;
 }
