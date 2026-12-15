@@ -7,6 +7,7 @@ import { jobInput } from "../job-postings.js";
 import { tourInput } from "../tours.js";
 import { serviceInput } from "../services.js";
 import { articleSchema } from "../article-schema.js";
+import { demoPhotoGallery } from "./photos.js";
 
 import {
   defaultDemoCounts as defaults,
@@ -34,6 +35,7 @@ export const configSchema = z
   .object({
     seed: z.string().trim().min(1).max(80).default("yerevanhub-task03"),
     baseDate: z.iso.date().default(() => yerevanToday()),
+    photoGallery: z.literal(true).optional(),
     modules: z
       .array(
         z.enum([
@@ -138,8 +140,9 @@ export function normalizeConfig(value: unknown): DemoConfig {
     throw Error("Maximum 10000 primary records per batch.");
   return { ...parsed, counts } as DemoConfig;
 }
-export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
+export function generatePlan(input: unknown, version?: 1 | 2 | 3 | 4 | 5 | 6 | 7) {
   const config = normalizeConfig(input),
+    recipeVersion = version ?? (config.photoGallery ? 7 : 6),
     key = JSON.stringify(config),
     id = uuid("yh-demo-v"+recipeVersion, key),
     c = config.counts;
@@ -147,6 +150,10 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
     stamp = config.baseDate + "T08:00:00.000Z";
   const imageId = uid("image"),
     image = "/api/app?media=" + imageId;
+  const photos = recipeVersion === 7
+    ? demoPhotoGallery((file) => uid("photo:" + file))
+    : undefined;
+  const placeholder = { id: imageId, url: image, alt: fictional("Placeholder", 0) };
   const list = <T>(count: number, f: (i: number) => T) =>
     Array.from({ length: count }, (_, i) => f(i));
   const email = (kind: string, i: number) =>
@@ -204,6 +211,13 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
       lockers: true,
       coworking: i % 2 === 0,
     };
+    if (photos) {
+      hostel.nearMetro = i % 3 !== 2;
+      hostel.monthlyStayAvailable = i % 3 === 0;
+      hostel.lateArrivalAvailable = i % 3 === 1;
+      hostel.amenities.kitchen = i % 3 !== 1;
+      hostel.amenities.laundry = i % 2 === 0;
+    }
     hostel.rules = {
       ...hostel.rules,
       quietHours: "22:00–08:00",
@@ -230,10 +244,8 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
     hostel.minPricePerNightAMD = Math.min(
       ...hostel.roomTypes.map((r) => r.pricePerNightAMD),
     );
-    hostel.media = [
-      { id: imageId, url: image, alt: fictional("Placeholder", 0) },
-    ];
-    hostel.photos = [image];
+    hostel.media = photos?.hostel(i) ?? [placeholder];
+    hostel.photos = hostel.media.map((entry) => entry.url);
     return hostelSchema.parse(hostel);
   });
   const rentals = list(c.rentals, (i) => {
@@ -264,10 +276,14 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
       createdAt: stamp,
       updatedAt: stamp,
     });
-    rental.media = [
-      { id: imageId, url: image, alt: fictional("Placeholder", 0) },
-    ];
-    rental.photos = [image];
+    if (photos) {
+      rental.neighborhood = ["Kentron", "Arabkir", "Ajapnyak", "Davtashen"][i % 4];
+      rental.amenities.wifi = true;
+      rental.amenities.balcony = i % 3 === 0;
+      rental.amenities.parking = i % 3 === 1;
+    }
+    rental.media = photos?.rental(i) ?? [placeholder];
+    rental.photos = rental.media.map((entry) => entry.url);
     return rentalSchema.parse(rental);
   });
   const people = (kind: string, count: number) =>
@@ -311,8 +327,9 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
       capacity: 20,
     }),
   );
-  const services = list(c.services, (i) =>
-    serviceInput.parse({
+  const services = list(c.services, (i) => {
+    const coverImage = photos?.service(i) ?? image;
+    return serviceInput.parse({
       id: uid("service", i),
       slug: `demo-${id.slice(0, 8)}-service-${i + 1}`,
       categoryId: `00000000-0000-4000-8000-${String((i % 6) + 1).padStart(12, "0")}`,
@@ -342,8 +359,8 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
         "Երկ–Ուրբ 09–17",
       ),
       priceRange: fictional("Test price tier", i % 3),
-      coverImage: image,
-      gallery: [image],
+      coverImage,
+      gallery: [coverImage],
       phone: "",
       whatsapp: "",
       telegram: "",
@@ -356,8 +373,8 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
       longitude: null,
       languagesSpoken: ["fa", "en", "ru", "hy"],
       highlights: [fictional("Synthetic test listing", 0)],
-    }),
-  );
+    });
+  });
   const articles = list(c.articles, (i) =>
     articleSchema.parse({
       id: uid("article", i),
@@ -366,7 +383,7 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
       summary: description("articles", i).fa,
       content: description("articles", i).fa,
       category: "synthetic",
-      featuredImage: image,
+      featuredImage: photos?.article(i) ?? image,
       author: "SYNTHETIC editorial team",
       language: "fa",
       status: i % 4 === 0 ? "draft" : "published",
@@ -393,6 +410,7 @@ export function generatePlan(input: unknown,recipeVersion:1|2|3|4|5|6=6) {
     id,
     config,
     imageId,
+    ...(photos ? { photoAssets: [...photos.assets.values()] } : {}),
     hostels,
     rentals,
     jobs,

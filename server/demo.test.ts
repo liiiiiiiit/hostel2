@@ -307,6 +307,58 @@ test("full requested ecosystem persists, preserves baseline, validates every rel
     0,
   );
 });
+test("photo galleries import beside a legacy batch, serve local images and roll back partial writes", async (t) => {
+  const f = await fixture(t);
+  const legacy = await f.manager.generate(f.admin, small);
+  await f.manager.seed(f.admin, legacy.id);
+
+  const config = {
+    ...small,
+    photoGallery: true,
+    counts: { ...small.counts, hostels: 5, roomTypes: 8 },
+  };
+  const plan = generatePlan(config);
+  assert.equal(plan.version, 7);
+  assert.equal(generatePlan(small).version, 6);
+  assert.equal(planHash(generatePlan(config)), planHash(plan));
+  const photos = plan.photoAssets!;
+  const batch = await f.manager.generate(f.admin, config);
+  const pathsBefore = await readdir(f.directory + "/uploads");
+  const batchBefore = await f.database.sqlTransaction(capture, "read");
+  const collision = f.directory + "/uploads/" + photos.at(-1)!.id + ".webp";
+  await writeFile(collision, "existing image");
+  await assert.rejects(f.manager.seed(f.admin, batch.id), /EEXIST/);
+  assert.equal(await readFile(collision, "utf8"), "existing image");
+  await rm(collision);
+  assert.deepEqual(await readdir(f.directory + "/uploads"), pathsBefore);
+  assert.deepEqual(await f.database.sqlTransaction(capture, "read"), batchBefore);
+
+  assert((await f.manager.seed(f.admin, batch.id)).imported);
+  assert.equal((await f.manager.seed(f.admin, batch.id)).imported, false);
+  assert((await f.manager.validate(f.admin, legacy.id)).valid);
+  assert((await f.manager.validate(f.admin, batch.id)).valid);
+  const server = createApi(f.database).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  const origin = "http://127.0.0.1:" + (server.address() as { port: number }).port;
+  const response = await fetch(origin + "/api/app");
+  assert.equal(response.status, 200);
+  const { state } = await response.json();
+  const published = plan.hostels[4];
+  const hostel = state.hostels.find((listing: { id: string }) => listing.id === published.id);
+  assert.deepEqual(hostel?.photos, published.photos);
+  assert.equal(new Set(hostel.photos).size, 3);
+  for (const { id } of photos) {
+    const response = await fetch(origin + "/api/app?media=" + id);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^image\/webp/);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.subarray(8, 12).toString(), "WEBP");
+  }
+});
 test("failed imports roll back SQL and owned image, detect manifest tampering and reject overwriting another image", async (t) => {
   const f = await fixture(t),
     batch = await f.manager.generate(f.admin, small),

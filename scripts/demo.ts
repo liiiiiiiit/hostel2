@@ -74,6 +74,7 @@ try {
       if (modules) config.modules = modules.split(",");
       const content = argument("--content");
       if (content) config.content = JSON.parse(await readFile(content, "utf8"));
+      if (args.includes("--photo-gallery")) config.photoGallery = true;
       const generated = await manager.generate(admin, config);
       result = generated;
       id = generated.id;

@@ -112,6 +112,7 @@ export async function materialize(
   const rooms = plan.hostels.flatMap((h) =>
     h.roomTypes.map((room) => ({ hostel: h, room })),
   );
+  const reviewIds: string[] = [];
   for (let i = 0; i < c.reservations; i++) {
     const { hostel, room } = rooms[i % rooms.length],
       traveler = store
@@ -188,9 +189,11 @@ export async function materialize(
         ),
       );
       as(admin);
+      const reviewId = store.getState().bookings.find((b) => b.id === booking.id)!.reviewId!;
+      reviewIds.push(reviewId);
       if (i % 3 !== 0)
         store.moderateReview(
-          store.getState().bookings.find((b) => b.id === booking.id)!.reviewId!,
+          reviewId,
           i % 3 === 1 ? "approved" : "rejected",
         );
     } else if (i % 4 !== 0)
@@ -465,7 +468,7 @@ export async function materialize(
   state.currentUser = null;
   await database.flush(state, tx);
   if(plan.version>=4){
-    const ids={hostel:plan.hostels.map(x=>x.id),rental:plan.rentals.map(x=>x.id),job:plan.jobs.map(x=>x.id),tour:plan.tours.map(x=>x.id),service:plan.services.map(x=>x.id),article:plan.articles.map(x=>x.id),review:state.reviews.map(x=>x.id)};
+    const ids={hostel:plan.hostels.map(x=>x.id),rental:plan.rentals.map(x=>x.id),job:plan.jobs.map(x=>x.id),tour:plan.tours.map(x=>x.id),service:plan.services.map(x=>x.id),article:plan.articles.map(x=>x.id),review:reviewIds.reverse()};
     for(const module of contentModules)for(const [index,status] of moderationStates.entries()){
       const id=ids[module][index];if(!id)continue;
       let current=await moderationDetail(tx,admin,module,id);

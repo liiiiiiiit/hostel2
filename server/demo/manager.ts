@@ -3,7 +3,7 @@ import type { Transaction } from "@libsql/client";
 import type { Database } from "../database.js";
 import type { User } from "../../src/types/index.js";
 import { randomBytes } from "node:crypto";
-import { mkdir, lstat, readFile, open } from "node:fs/promises";
+import { mkdir, lstat, readFile, open, unlink } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { demoPaths, assertDemoDatabase } from "./safety.js";
@@ -161,7 +161,7 @@ async function getBatch(tx: Transaction, id: string) {
   if (!row) throw Error("Unknown synthetic batch.");
   const plan = JSON.parse(String(row.plan_json)) as DemoPlan;
   if (
-    ![1,2,3,4,5,6].includes(plan.version)||planHash(plan) !== row.recipe_hash ||
+    ![1,2,3,4,5,6,7].includes(plan.version)||planHash(plan) !== row.recipe_hash ||
     planHash(generatePlan(plan.config,plan.version)) !== row.recipe_hash
   )
     throw Error("Stored batch recipe is invalid.");
@@ -198,6 +198,21 @@ function preview(plan: DemoPlan) {
     })),
   ];
 }
+async function placeholderImage() {
+  return sharp({
+    create: { width: 640, height: 360, channels: 3, background: "#14241a" },
+  })
+    .composite([
+      {
+        input: Buffer.from(
+          '<svg width="640" height="360"><rect x="32" y="32" width="576" height="296" rx="24" fill="none" stroke="#e8c26b"/><text x="320" y="175" text-anchor="middle" fill="white" font-size="24" font-family="sans-serif">SYNTHETIC TEST IMAGE</text><text x="320" y="210" text-anchor="middle" fill="#e8c26b" font-size="16">YEREVANHUB STAGING</text></svg>',
+        ),
+      },
+    ])
+    .webp()
+    .toBuffer();
+}
+
 export class DemoManager {
   constructor(private readonly database: Database) {}
   async status(actor: User | null) {
@@ -334,12 +349,11 @@ export class DemoManager {
     });
   }
   async seed(actor: User | null, id: string) {
-    demoPaths();
+    const { media } = demoPaths();
     requireAdmin(actor);
-    let writtenFile: string | undefined,
-      committed = false;
+    const writtenFiles: string[] = [];
     try {
-      const result = await this.database.transaction(
+      return await this.database.transaction(
         async (state, tx) => {
           await initialize(tx, actor);
           const { row, plan } = await getBatch(tx, id);
@@ -353,37 +367,26 @@ export class DemoManager {
           if (secret.hash !== row.manifest_hash)
             throw Error("Account manifest changed.");
           const before = await capture(tx);
-          const bytes = await sharp({
-            create: {
-              width: 640,
-              height: 360,
-              channels: 3,
-              background: "#14241a",
-            },
-          })
-            .composite([
-              {
-                input: Buffer.from(
-                  '<svg width="640" height="360"><rect x="32" y="32" width="576" height="296" rx="24" fill="none" stroke="#e8c26b"/><text x="320" y="175" text-anchor="middle" fill="white" font-size="24" font-family="sans-serif">SYNTHETIC TEST IMAGE</text><text x="320" y="210" text-anchor="middle" fill="#e8c26b" font-size="16">YEREVANHUB STAGING</text></svg>',
-                ),
-              },
-            ])
-            .webp()
-            .toBuffer();
-          const image = await storeImage(plan.imageId, bytes);
-          writtenFile = path.join(demoPaths().media, image.key);
-          await tx.execute({
-            sql: "INSERT INTO media_assets VALUES(?,?,?,?,?,?,?)",
-            args: [
-              plan.imageId,
-              image.url,
-              image.key,
-              image.backend,
-              bytes.length,
-              actor!.id,
-              new Date().toISOString(),
-            ],
-          });
+          const photos = plan.photoAssets ?? [{ id: plan.imageId, file: undefined }];
+          for (const photo of photos) {
+            const bytes = photo.file
+              ? await readFile(new URL(`./photos/${photo.file}.webp`, import.meta.url))
+              : await placeholderImage();
+            const image = await storeImage(photo.id, bytes);
+            writtenFiles.push(path.join(media, image.key));
+            await tx.execute({
+              sql: "INSERT INTO media_assets VALUES(?,?,?,?,?,?,?)",
+              args: [
+                photo.id,
+                image.url,
+                image.key,
+                image.backend,
+                bytes.length,
+                actor!.id,
+                new Date().toISOString(),
+              ],
+            });
+          }
           await materialize(
             this.database,
             state,
@@ -428,13 +431,14 @@ export class DemoManager {
         undefined,
         { retainExistingAuditRows: true },
       );
-      committed = true;
-      return result;
-    } finally {
-      if (writtenFile && !committed) {
-        const { unlink } = await import("node:fs/promises");
-        await unlink(writtenFile);
-      }
+    } catch (error) {
+      const cleanup = await Promise.allSettled(writtenFiles.map((file) => unlink(file)));
+      const failures = cleanup.flatMap((result) =>
+        result.status === "rejected" ? [result.reason] : [],
+      );
+      if (failures.length)
+        throw new AggregateError([error, ...failures], "Synthetic import failed and image cleanup was incomplete.");
+      throw error;
     }
   }
   async cleanup(actor: User | null, ids: string[]) {
@@ -556,7 +560,7 @@ export class DemoManager {
             sql: "UPDATE demo_batches SET status='cleaned',cleaned_at=? WHERE id=?",
             args: [new Date().toISOString(), batch.plan.id],
           });
-      // Keep immutable placeholder files and private manifests as recovery evidence.
+      // Keep immutable image files and private manifests as recovery evidence.
       // No filesystem unlink can invalidate a transaction rollback or a later backup.
       return {
         removedRecords: owned.size,
