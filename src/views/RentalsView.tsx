@@ -1,4 +1,4 @@
-import { StayCarousel } from '../components/StayCarousel';
+import { StayPhoto } from '../components/StayPhoto';
 import { PublicPreviewNotice } from '../components/PublicPreviewNotice';
 import React, { useMemo, useState } from 'react';
 import { Building2, BedDouble, MapPin, SlidersHorizontal, ArrowUpRight, ShieldCheck } from 'lucide-react';
@@ -46,23 +46,27 @@ export const RentalsView: React.FC<Props> = ({ currentLang, rentals, onNavigate,
     </section>
     <p className="text-sm text-slate-500" aria-live="polite">{filtered.length.toLocaleString(currentLang)} {c.results}</p>
     {!filtered.length && <div className="surface p-12 text-center space-y-4"><Building2 className="w-9 h-9 mx-auto text-slate-300" /><p className="text-lg">{c.empty}</p><button className="button-secondary" onClick={clear}>{c.reset}</button></div>}
-    <StayCarousel lang={currentLang} label={t.navRentals}>{filtered.map(rental=>{
+    {!!filtered.length && <section className="grid grid-cols-1 gap-4" aria-label={t.navRentals}>{filtered.map(rental=>{
       const title=getLocalized(rental.title,currentLang);
       const monthly = rentalType !== 'short_term' && Boolean(rental.pricePerMonthAMD);
       const price = monthly ? rental.pricePerMonthAMD : rental.pricePerNightAMD ?? rental.pricePerMonthAMD;
-      return <article key={rental.id} className="surface overflow-hidden group flex flex-col">
-        <button type="button" aria-label={title} className="relative block w-full aspect-[4/3] overflow-hidden bg-slate-100" onClick={()=>onNavigate('rental-detail',{id:rental.id})}>
-          {rental.photos[0] && <img src={rental.photos[0]} alt={title} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />}
+      return <article key={rental.id} className="stay-result surface overflow-hidden group">
+        <button type="button" aria-label={title} className="stay-result-cover text-start" onClick={()=>onNavigate('rental-detail',{id:rental.id})}>
+          <StayPhoto src={rental.photos[0]} alt={title} />
           {rental.verifiedBadge && <span className="absolute top-4 start-4 inline-flex items-center gap-1.5 bg-white/95 rounded-full px-3 py-1.5 text-xs font-semibold"><ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />{c.checked}</span>}
         </button>
-        <div className="p-5 space-y-4 flex-1 flex flex-col">
+        <div className="min-w-0 p-5 flex flex-col gap-4 [overflow-wrap:anywhere]">
           <div className="space-y-2"><p className="text-sm text-slate-500 inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />{getCityName(rental.city,currentLang)} · {rental.neighborhood}</p><h2 className="text-xl font-semibold leading-snug"><button className="text-start hover:text-emerald-800" onClick={()=>onNavigate('rental-detail',{id:rental.id})}>{title}</button></h2></div>
           <div className="flex flex-wrap gap-4 text-sm text-slate-500"><span>{rental.areaSqm} m²</span><span className="inline-flex items-center gap-1.5"><BedDouble className="w-4 h-4" />{rental.bedroomsCount} {c.bedrooms}</span><span>{t.floorLabel} {rental.floor}</span></div>
-          {rental.publicPreview ? <PublicPreviewNotice lang={currentLang}/> : <div className="pt-4 mt-auto border-t border-slate-100"><p className="text-2xl font-semibold tabular-nums">{price?.toLocaleString(currentLang) ?? '—'} <span className="text-sm font-normal text-slate-500">AMD / {monthly ? c.perMonth : c.perNight}</span></p><p className="text-sm text-slate-500 mt-1">{c.deposit}: {rental.refundableDepositAMD.toLocaleString(currentLang)} AMD</p></div>}
-          <PlaceActions kind="rental" id={rental.id} />
-          <button className="button-primary w-full flex items-center justify-between" onClick={()=>onNavigate('rental-detail',{id:rental.id})}>{c.details}<ArrowUpRight className="w-4 h-4" /></button>
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 pt-4">
+            {rental.publicPreview ? <PublicPreviewNotice lang={currentLang}/> : <div><p className="text-2xl font-semibold tabular-nums">{price?.toLocaleString(currentLang) ?? '—'} <span className="text-sm font-normal text-slate-500">AMD / {monthly ? c.perMonth : c.perNight}</span></p><p className="text-sm text-slate-500 mt-1">{c.deposit}: {rental.refundableDepositAMD.toLocaleString(currentLang)} AMD</p></div>}
+            <div className="flex flex-wrap items-center gap-3">
+              <PlaceActions kind="rental" id={rental.id} />
+              <button type="button" className="button-primary" onClick={()=>onNavigate('rental-detail',{id:rental.id})}>{c.details}<ArrowUpRight size={17}/></button>
+            </div>
+          </div>
         </div>
       </article>;
-    })}</StayCarousel>
+    })}</section>}
   </div>;
 };
