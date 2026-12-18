@@ -7,11 +7,11 @@ import {residencyMutation,useResidencyData} from '../services/residency';
 import {Callout,Field,Load,money,Pages,useSave,type Navigate} from '../components/residency/ResidencyShared';
 import './residency.css';
 
-export function ResidencyView({slug,onNavigate,onCatalog}:{slug?:string;onNavigate:Navigate;onCatalog:(catalog:ResidencyService[])=>void}){
+export function ResidencyView({slug,catalogEnabled,onNavigate,onCatalog}:{slug?:string;catalogEnabled?:boolean;onNavigate:Navigate;onCatalog:(catalog:ResidencyService[])=>void}){
   const {currentLang:lang}=useLanguage(),t=residencyText(lang),[page,setPage]=useState(1);
   const [matches,setMatches]=useState<{slug:string;title:string;sources:string[]}[]|null>(null);
   const [answers,setAnswers]=useState<Record<string,string>>({});
-  const assessment=useResidencyData<{fields:AssessmentField[]}>(slug?null:'/api/residency/assessment');
+  const assessment=useResidencyData<{fields:AssessmentField[]}>(catalogEnabled&&!slug?'/api/residency/assessment':null);
   const visible:AssessmentField[]=[];
   const effective:Record<string,string>={};
   for(const field of assessment.data?.fields??[]) {
@@ -19,8 +19,8 @@ export function ResidencyView({slug,onNavigate,onCatalog}:{slug?:string;onNaviga
     visible.push(field);
     if(Object.hasOwn(answers,field.key)&&answers[field.key])Object.defineProperty(effective,field.key,{value:answers[field.key],enumerable:true});
   }
-  const listing=useResidencyData<ResidencyService[]>('/api/residency/services?page='+page);
-  const detail=useResidencyData<ResidencyService>(slug?'/api/residency/services/'+encodeURIComponent(slug):null);
+  const listing=useResidencyData<ResidencyService[]>(catalogEnabled&&!slug?'/api/residency/services?page='+page:null);
+  const detail=useResidencyData<ResidencyService>(catalogEnabled&&slug?'/api/residency/services/'+encodeURIComponent(slug):null);
   const {run,busy,feedback}=useSave(t);
   const service=detail.data, records=listing.data;
   useEffect(()=>{if(slug&&service)onCatalog([service]);else if(!slug&&records)onCatalog(records);},[slug,service,records,onCatalog]);
@@ -32,14 +32,16 @@ export function ResidencyView({slug,onNavigate,onCatalog}:{slug?:string;onNaviga
     <section className="residency-hero">
       <div className="residency-hero-icon"><Landmark aria-hidden="true" size={38}/></div>
       <h1>{service?.title[lang]??t('title')}</h1>
-      <p>{service?.description[lang]??t('intro')}</p>
-      <div className="residency-actions">
+      <p>{service?.description[lang]??t('overviewIntro')}</p>
+      {catalogEnabled&&(!slug||service)&&<div className="residency-actions">
         <button className="button-primary" onClick={()=>apply(service)}>{t('apply')}<ArrowUpRight size={17} aria-hidden="true"/></button>
         <button className="button-secondary" onClick={()=>onNavigate(slug?'residency':'residency-applicant')}>{t(slug?'catalog':'applicant')}</button>
-      </div>
+      </div>}
     </section>
     <aside className="residency-disclaimer"><ShieldCheck aria-hidden="true" size={21}/><p>{t('disclaimer')}</p></aside>
-    {slug?<><Load loading={!service} error={detail.error} t={t} retry={detail.refresh}/>{service&&<>
+    {catalogEnabled===false?<section className="residency-panel" aria-label={t('catalog')}>
+      <p>{t('catalogUnavailable')}</p>
+    </section>:catalogEnabled===undefined?<Callout>{t('loading')}</Callout>:slug?<><Load loading={!service} error={detail.error} t={t} retry={detail.refresh}/>{service&&<>
       <div className="residency-grid">
         <section className="residency-panel">
           {service.cover&&<img className="residency-cover" src={service.cover} alt="" loading="lazy"/>}

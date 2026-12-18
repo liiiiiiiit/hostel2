@@ -65,7 +65,8 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
   const [trackingLoading, setTrackingLoading] = useState(() => ['booking-track', 'rental-track'].includes(parseBrowserRoute(window.location.pathname + window.location.search, window.location.hash).view));
   const [trackingError, setTrackingError] = useState('');
   const residencyPublic = useResidencyData<{publicPages:boolean}>(startupStatus==='ready'&&!storeState.previewMode?'/api/residency/availability':null);
-  const residencyEnabled = residencyPublic.data?.publicPages===true;
+  const residencyEnabled = residencyPublic.data?.publicPages === true;
+  const residencyCatalogEnabled = storeState.previewMode || residencyPublic.error ? false : residencyPublic.data?.publicPages;
   const [residencyCatalog,setResidencyCatalog]=useState<ResidencyService[]>();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const campaignListing=activeView==='hostel-detail'?(storeState.hostels.find(h=>h.id===viewParams.id||h.slug===viewParams.id)?.id??''):activeView==='rental-detail'?String(viewParams.id??''):activeView==='service-detail'||activeView==='article-detail'?String(viewParams.slug??''):activeView==='tours'?String(viewParams.tourId??''):activeView==='jobs'?String(viewParams.jobId??''):'';
@@ -164,7 +165,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     const rentals = appStore.getRentals();
     return staging ? rentals.map(showcaseRental) : rentals;
   };
-  const renderHome = () => <HomeView residencyEnabled={residencyEnabled}
+  const renderHome = () => <HomeView
     campaigns={campaigns}
     loading={startupStatus === 'loading'} unavailable={startupStatus === 'error'}
     services={storeState.services ?? []} serviceCategories={storeState.serviceCategories ?? []}
@@ -181,7 +182,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     switch (activeView) {
       case 'residency':
       case 'residency-detail':
-        return <ResidencyView key={String(viewParams.slug??'catalog')} slug={viewParams.slug} onNavigate={handleNavigate} onCatalog={setResidencyCatalog}/>;
+        return <ResidencyView key={String(viewParams.slug??'catalog')} slug={viewParams.slug} catalogEnabled={residencyCatalogEnabled} onNavigate={handleNavigate} onCatalog={setResidencyCatalog}/>;
       case 'residency-applicant':
       case 'residency-specialist':
         return <ResidencyAccountView key={activeView+':'+(currentUser?.id??'guest')+':'+(viewParams.serviceSlug??'')} user={currentUser}
@@ -379,7 +380,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
       <CampaignPopup campaigns={campaigns} page={activeView} language={currentLang} enabled={!showAuthModal} onNavigate={handleNavigate}/>
 
       {/* Global Footer */}
-      {!['admin','manager','account'].includes(activeView)&&<Footer residencyEnabled={residencyEnabled} currentLang={currentLang} onNavigate={handleNavigate} />}
+      {!['admin','manager','account'].includes(activeView)&&<Footer currentLang={currentLang} onNavigate={handleNavigate} />}
 
       {/* Auth Modal */}
       {showAuthModal && (

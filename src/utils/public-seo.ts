@@ -88,13 +88,14 @@ export function publicPage(state: SeoState, rawPath: string, base: string, stagi
     const copy=residencyText(lang);
     const catalog=state.residencyCatalog;
     const item=parts.length===3?catalog?.find(s=>s.slug===parts[2]&&s.status==='published'):undefined;
-    if(!catalog || parts.length===3&&!item) status=404;
+    if(parts.length===3&&!item) status=404;
     else {
       title=(item?.title[lang]??copy('title'))+' · YEREVANHUB';
-      description=item?.description[lang]??copy('intro');
+      description=item?.description[lang]??copy('overviewIntro');
       image=item?.cover??'';
       content=`<h1>${escape(item?.title[lang]??copy('title'))}</h1><p>${escape(description)}</p><p>${escape(copy('disclaimer'))}</p>`;
-      if(!item) content+=catalog.filter(s=>s.status==='published').map(s=>`<article><h2><a href="/${lang}/residency/${encodeURIComponent(s.slug)}">${escape(s.title[lang])}</a></h2><p>${escape(s.description[lang])}</p></article>`).join('');
+      if(!item&&!catalog) content+=`<p>${escape(copy('catalogUnavailable'))}</p>`;
+      if(!item&&catalog) content+=catalog.filter(s=>s.status==='published').map(s=>`<article><h2><a href="/${lang}/residency/${encodeURIComponent(s.slug)}">${escape(s.title[lang])}</a></h2><p>${escape(s.description[lang])}</p></article>`).join('');
     }
   }
   else if(parts.length===2&&section==='services'){
@@ -246,7 +247,8 @@ export function sitemap(state: SeoState, base: string) {
       `/${lang}/jobs`,
       `/${lang}/tours`,
       `/${lang}/services`,
-      ...(state.residencyCatalog?[`/${lang}/residency`,...state.residencyCatalog.filter(s=>s.status==='published').map(s=>`/${lang}/residency/${encodeURIComponent(s.slug)}`)]:[]),
+      `/${lang}/residency`,
+      ...(state.residencyCatalog??[]).filter(s=>s.status==='published').map(s=>`/${lang}/residency/${encodeURIComponent(s.slug)}`),
       ...(state.services??[]).filter(s=>s.isActive).map(s=>`/${lang}/services/${encodeURIComponent(s.slug)}`),
       ...state.hostels
         .filter((h) => h.isPublished && !h.sampleContent && !h.publicPreview)

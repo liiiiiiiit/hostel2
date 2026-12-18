@@ -16,7 +16,7 @@ import { stagingShowcase } from '../utils/staging-mode';
 import { homeExperience } from '../i18n/homeExperience';
 import { PublicPreviewNotice } from '../components/PublicPreviewNotice';
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, BedDouble, Building2, Home, MapPin, Search, Star, ArrowUpRight, Languages, BookOpen, BriefcaseBusiness, Compass, CalendarDays, Clock, CheckCircle2, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, Building2, Home, IdCard, MapPin, Search, Star, ArrowUpRight, Languages, BookOpen, BriefcaseBusiness, Compass, CalendarDays, Clock, CheckCircle2, Wallet } from 'lucide-react';
 import type { AppLanguage, Hostel, RentalProperty, Article, TravelPhrase, JobPosting, Tour } from '../types';
 import { getLocalized, getCityName, getAmenityLabel } from '../utils/i18n';
 import { addCalendarDays, yerevanToday } from '../utils/dates';
@@ -36,7 +36,6 @@ interface Props {
   articles: Article[];
   jobs?: JobPosting[];
   tours?: Tour[];
-  residencyEnabled?: boolean;
   services?: import('../types').ServiceListing[];
   serviceCategories?: import('../types').ServiceCategory[];
   phrases?: TravelPhrase[];
@@ -44,9 +43,10 @@ interface Props {
   getHostelRating: (hostelId: string) => { avg: number; count: number };
 }
 
-export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false,campaigns=[],residencyEnabled=false }) => {
+export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false,campaigns=[] }) => {
   const text = publicSiteText(currentLang);
   const ux = homeExperience(currentLang);
+  const residency = residencyText(currentLang);
   const listings = homeListings[currentLang], jobCopy = jobsText[currentLang], tourCopy = toursText[currentLang];
   const staging = stagingShowcase();
   const featuredJobs = jobs.filter(job => job.status === 'open' && job.approved !== false && job.acceptingApplications !== false).slice(0,6)
@@ -72,9 +72,9 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
     { view:'jobs', label:jobCopy.jobs, hint:listings.jobHint, Icon:BriefcaseBusiness },
     { view:'tours', label:tourCopy.nav, hint:listings.tourHint, Icon:Compass },
     { view:'services', label:serviceCopy.nav, hint:serviceCopy.hint, Icon:Building2 },
-    ...(residencyEnabled?[{view:'residency',label:residencyText(currentLang)('title'),hint:residencyText(currentLang)('apply'),Icon:Building2}]:[]),
     { view:'guide', label:text.guide, hint:ux.guideHint, Icon:BookOpen },
     { view:'translator', label:text.translator, hint:ux.translatorHint, Icon:Languages },
+    { view:'residency', label:residency('nav'), hint:residency('title'), Icon:IdCard },
   ];
   const format = (amount: number) => amount.toLocaleString(currentLang === 'fa' ? 'fa-IR' : currentLang);
   const quickDate = (offset: number) => { const start = addCalendarDays(yerevanToday(), offset); setCheckIn(start); setCheckOut(addCalendarDays(start,2)); setError(''); };
@@ -145,11 +145,6 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
           <StayCarousel lang={currentLang} label={serviceCopy.nav}>{featuredServices.map(service=><ServiceCard key={service.id} service={service} category={serviceCategories.find(c=>c.id===service.categoryId)} language={currentLang} onNavigate={onNavigate}/>)}</StayCarousel>}
       </section>
 
-      <section aria-label={ux.shortcuts}>
-        <h2 className="mb-4 text-lg font-bold text-[#142f2a]">{ux.shortcuts}</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{shortcuts.map(({view,label,hint,Icon}) => <button key={view} type="button" onClick={() => onNavigate(view)} className="group flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-start transition-colors hover:border-[#72957b] hover:bg-[#edf3ee] sm:p-5"><Icon className="size-6 text-[#567963]"/><span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-semibold text-[#142f2a]">{label}</span><span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-xs leading-6 text-slate-500">{hint}</span></button>)}</div>
-      </section>
-
       {rentals.length > 0 && <section>
         {sectionHeading(text.rentalEyebrow,text.rentalTitle,text.rentalDesc,text.allRentals,'rentals')}
         <StayCarousel lang={currentLang} label={text.rentals}>{rentals.map(rental => <article key={rental.id} className="group flex flex-col overflow-hidden rounded-[1.4rem] border border-[#142f2a]/10 bg-white">
@@ -199,6 +194,26 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
       </section>
       <section className="flex flex-col items-start justify-between gap-6 rounded-[1.5rem] border border-[#142f2a]/10 bg-[#eaf0e7] p-6 sm:flex-row sm:items-center sm:p-9">
         <div className="flex min-w-0 flex-1 items-center gap-5"><span className="hidden size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#467452] sm:flex"><Languages className="size-7" strokeWidth={1.4} /></span><div className="min-w-0"><h2 className="text-xl font-semibold text-[#142f2a]">{text.translatorTitle}</h2><p className="mt-2 text-sm leading-7 text-[#5f7566]">{text.translatorDesc}</p></div></div><button type="button" onClick={() => onNavigate('translator')} className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[#142f2a]/20 px-5 text-sm font-semibold text-[#142f2a] transition-colors hover:bg-[#142f2a] hover:text-white">{text.translatorAction}<Arrow className="size-4" /></button>
+      </section>
+
+      <section aria-labelledby="home-shortcuts-title">
+        <h2 id="home-shortcuts-title" className="mb-4 text-lg font-bold text-[#142f2a]">{ux.shortcuts}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">{shortcuts.map(({view,label,hint,Icon}) => <button key={view} type="button" onClick={() => onNavigate(view)} className="group flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-start transition-colors hover:border-[#72957b] hover:bg-[#edf3ee] sm:p-5"><Icon className="size-6 text-[#567963]"/><span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] font-semibold text-[#142f2a]">{label}</span><span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-xs leading-6 text-slate-500">{hint}</span></button>)}</div>
+      </section>
+
+      <section className="surface grid items-center gap-5 rounded-[1.5rem] border border-[#567963]/35 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="home-residency-title">
+        <div className="flex min-w-0 items-start gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#567963]/35 text-[#567963] dark:text-[#a9c9b1]">
+            <IdCard className="size-6" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="home-residency-title" className="text-xl font-bold">{residency('nav')}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">{residency('overviewIntro')}</p>
+          </div>
+        </div>
+        <button type="button" onClick={() => onNavigate('residency')} className="button-primary w-fit">
+          {residency('explore')}<Arrow className="size-4 shrink-0" aria-hidden="true" />
+        </button>
       </section>
     </div>
   </div>;

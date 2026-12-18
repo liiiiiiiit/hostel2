@@ -19,6 +19,7 @@ import {
   House,
   BookOpen,
   Languages,
+  IdCard,
 } from "lucide-react";
 import type { AppLanguage, User } from "../types";
 import { LanguageSelector } from "./LanguageSelector";
@@ -62,7 +63,7 @@ export const Header: React.FC<Props> = ({
     ["tours", toursText[currentLang].nav],
     ["jobs", jobsText[currentLang].jobs],
     ["services", servicesText[currentLang].nav],
-    ...(residencyEnabled?[["residency",residencyText(currentLang)("title")]] as [string,string][]:[]),
+    ["residency", residencyText(currentLang)("nav")],
     ["guide", text.guide],
     ["translator", text.translator],
   ];
@@ -72,7 +73,7 @@ export const Header: React.FC<Props> = ({
     tours: Compass,
     jobs: BriefcaseBusiness,
     services: Store,
-    residency: BookOpen,
+    residency: IdCard,
     guide: BookOpen,
     translator: Languages,
   };

@@ -71,6 +71,13 @@ test('Residency session, catalog, case isolation, workflow, records, reminders a
   const admin=client(), alice=client(), bob=client(), staff=client(), another=client(), guest=client();
   await admin.action('login',['admin-residency@example.test','SyntheticAdministrator123']);
   await guest.request('/api/residency/services','GET',undefined,404);
+  for (const lang of ['fa','en','ru','hy']) {
+    const landing='/'+lang+'/residency';
+    const before=await db.publicSeoState();
+    assert.equal(publicPage(await servicesForPage(db,before,landing),landing,'https://example.test').status,200);
+    const detail=landing+'/synthetic-consultation';
+    assert.equal(publicPage(await servicesForPage(db,before,detail),detail,'https://example.test').status,404);
+  }
   await guest.request('/api/admin/residency/settings','GET',undefined,401);
   const settings=(await admin.request('/api/admin/residency/settings')).data;
   assert.deepEqual(settings.flags,residencyFlagDefaults);

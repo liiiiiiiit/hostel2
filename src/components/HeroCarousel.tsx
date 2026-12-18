@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, BedDouble, House, Compass, BriefcaseBusiness, BookOpen, Languages, Tag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, House, Compass, BriefcaseBusiness, BookOpen, Languages, Tag, IdCard } from 'lucide-react';
 import type { AppLanguage } from '../types';
 import { heroSlides, heroLabels, HERO_DURATION_MS } from '../i18n/heroSlides';
 import { browserPath } from '../utils/public-routes';
@@ -7,7 +7,7 @@ import { StayPhoto } from './StayPhoto';
 import type {PublicCampaign} from '../types/marketing';
 import {CampaignCreative,preferredCampaign,useMobile} from './MarketingDisplays';
 
-const icons = { hostels: BedDouble, rentals: House, tours: Compass, jobs: BriefcaseBusiness, guide: BookOpen, translator: Languages };
+const icons = { hostels: BedDouble, rentals: House, tours: Compass, jobs: BriefcaseBusiness, guide: BookOpen, translator: Languages, residency: IdCard };
 const emptyEntities = { hostels: [], rentals: [], articles: [] };
 
 export function HeroCarousel({ language, onNavigate,campaigns=[] }: {

@@ -169,7 +169,8 @@ try {
           }
           // Larger text and every translation must fit the slide, not just the first image.
           await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
-          for (let index = 0; index < 6; index++) {
+          const slideCount = await page.locator('.hero-categories button').count();
+          for (let index = 0; index < slideCount; index++) {
             await page.locator('.hero-categories button').nth(index).click();
             const fits = await page.evaluate(() => {
               const slide = document.querySelector('.hero-slide').getBoundingClientRect();
