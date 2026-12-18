@@ -12,6 +12,7 @@ import { createVerifiedBackup, verifyBackup } from './backup-files.js';
 import { restoreSnapshot } from './backups.js';
 import { residencyReady, migrateResidency } from './residency-schema.js';
 import { runResidencyReminders } from './residency-operations.js';
+import { maintainPrivateDocuments,purgePrivateDocumentFiles } from './residency-documents.js';
 import { activeDate, residencyNotice } from './residency-storage.js';
 import { servicesForPage } from './service-pages.js';
 import { publicPage, sitemap } from './public-pages.js';
@@ -88,6 +89,16 @@ test('Residency session, catalog, case isolation, workflow, records, reminders a
   }
   assert.match(sitemap(await servicesForPage(db,publicState,'/sitemap.xml'),'https://example.test'),/\/hy\/residency\/synthetic-consultation/);
   assert.equal((await guest.request('/api/residency/assessment','POST',{purpose:'Synthetic consultation',language:'en'})).data.length,1);
+  const options=[{key:'yes',label:localized('Yes')},{key:'no',label:localized('No')}];
+  const valid={fields:[{key:'in-armenia',label:localized('In Armenia'),options,required:true,visibleWhen:null},
+    {key:'meeting',label:localized('In-person meeting'),options,required:true,visibleWhen:{field:'in-armenia',option:'yes'}}],
+    suggestions:[{field:'meeting',option:'yes',service:service.slug}]};
+  await admin.request('/api/admin/residency/assessment','PUT',{version:1,reason:'Synthetic assessment',config:valid});
+  await guest.request('/api/residency/assessment','POST',{purpose:'Other',language:'en',answers:{'in-armenia':'yes'}},400);
+  assert.equal((await guest.request('/api/residency/assessment','POST',{purpose:'Other',language:'en',
+    answers:{'in-armenia':'yes',meeting:'yes'}})).data.length,1);
+  assert.equal((await guest.request('/api/residency/assessment','POST',{purpose:'Other',language:'en',
+    answers:{'in-armenia':'no',meeting:'yes'}})).data.length,0);
   const people=[[alice,'a'],[bob,'b'],[staff,'staff'],[another,'staff2']] as const;
   for(const [account,name] of people)
     await account.action('registerTraveler',['Synthetic '+name,name+'@residency.example.test',null,'SyntheticPassword123']);
@@ -188,4 +199,15 @@ test('Residency session, catalog, case isolation, workflow, records, reminders a
     assert.equal((await restored.execute('SELECT count(*) AS n FROM residency_cases')).rows[0].n,1);
     await assert.rejects(restored.execute("UPDATE residency_audit SET detail='changed' WHERE sequence=1"),/immutable/);
   } finally {restored.close();}
+  process.env.RESIDENCY_DOCUMENT_RETENTION_DAYS='30';
+  const archivedTime=new Date(Date.now()-60*86400000).toISOString();
+  await db.client.batch([
+    {sql:"UPDATE residency_cases SET status='archived' WHERE id=?",args:[draft.id]},
+    {sql:"INSERT INTO residency_audit(case_id,kind,target,detail,created_at) VALUES(?,'status','completed:archived','',?)",args:[draft.id,archivedTime]},
+  ],'write');
+  assert.equal(await db.sqlTransaction(tx=>maintainPrivateDocuments(tx,Date.now())),1);
+  await alice.request(privateUrl+'/documents/'+evidence+'/download','GET',undefined,404);
+  assert.equal(await purgePrivateDocumentFiles(db,Date.now()+2*86400000),1);
+  assert.deepEqual(await readdir(privateRoot),[]);
+
 });

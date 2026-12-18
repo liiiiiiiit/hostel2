@@ -47,6 +47,13 @@ try{
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' horizontal overflow at '+width);
     }
+    await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await page.setViewportSize({width:390,height:880});
+    await page.waitForFunction(()=>document.documentElement.classList.contains('dark'));
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    const apply=page.locator('.residency-hero').getByRole('button').first();
+    await apply.focus();assert(await apply.evaluate(button=>button===document.activeElement));
+    await page.emulateMedia({colorScheme:'light',reducedMotion:'no-preference'});
     await page.goto(origin+'/'+lang+'/residency/synthetic-residency-1');
     await page.locator('h1').waitFor();
     await page.locator('button').filter({hasText:/Request assistance|درخواست کمک|Запросить помощь|Հայցել աջակցություն/}).waitFor();

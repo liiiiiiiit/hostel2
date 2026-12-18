@@ -362,6 +362,12 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
   privateRouter.get('/services',read(async(tx,req,actor)=>{
     admin(actor); return services(tx,false,(pageQuery.parse(req.query).page-1)*24);
   }));
+  privateRouter.get('/services/:id/revisions',read(async(tx,req,actor)=>{
+    admin(actor);
+    const id=idParam(req),{page:current}=pageQuery.parse(req.query);
+    return select(tx,`SELECT revision.version,revision.created_at,u.name AS reviewer FROM residency_service_revisions revision
+      JOIN users u ON u.id=revision.author_id WHERE revision.service_id=? ORDER BY revision.version DESC LIMIT 25 OFFSET ?`,[id,(current-1)*25]);
+  }));
   privateRouter.post('/services/initial-drafts',mutate(async(tx,req,actor)=>{
     const user=admin(actor);
     z.strictObject({confirmed:z.literal(true)}).parse(req.body);

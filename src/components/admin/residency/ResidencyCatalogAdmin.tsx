@@ -51,6 +51,9 @@ function TranslationFields({t,label,value,max,required,onChange}:{t:ResidencyTex
 }
 function ServiceEditor({initial,t,close,finished}:{initial:ServiceForm;t:ResidencyText;close:()=>void;finished:()=>void}){
   const [value,setValue]=useState(initial);
+  const [historyPage,setHistoryPage]=useState(1);
+  const history=useResidencyData<{version:number;created_at:string;reviewer:string}[]>(initial.id?
+    '/api/admin/residency/services/'+initial.id+'/revisions?page='+historyPage:null);
   const dirty=value!==initial;
   useEffect(()=>{
     if(!dirty)return;
@@ -60,6 +63,11 @@ function ServiceEditor({initial,t,close,finished}:{initial:ServiceForm;t:Residen
   const change=<K extends keyof ServiceForm>(key:K,next:ServiceForm[K])=>setValue(previous=>({...previous,[key]:next}));
   const {run,busy,feedback}=useSave(t);
   return <section className="residency-panel"><h2>{t(initial.id?'edit':'create')} · {t('catalog')}</h2>
+    {initial.id&&<details><summary>{t('audit')}</summary>
+      <Load t={t} loading={!history.data} error={history.error} retry={history.refresh}/>
+      <ul>{history.data?.map(item=><li key={item.version}>v{item.version} · {item.reviewer} · <bdi>{item.created_at}</bdi></li>)}</ul>
+      {(historyPage>1||history.data?.length===25)&&<Pages t={t} page={historyPage} next={history.data?.length===25} onPage={setHistoryPage}/>}
+    </details>}
     <form className="residency-editor" onSubmit={event=>{
       event.preventDefault();
       void run(()=>residencyMutation('/api/admin/residency/services',value,'PUT'),finished);
