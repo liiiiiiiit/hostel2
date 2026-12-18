@@ -50,6 +50,9 @@ const statements = [
   `CREATE TABLE IF NOT EXISTS residency_messages (
     id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES residency_cases(id), sender_id TEXT NOT NULL REFERENCES users(id),
     audience TEXT NOT NULL CHECK(audience IN ('applicant','staff')), body TEXT NOT NULL, created_at TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS residency_message_reads (
+    message_id TEXT NOT NULL REFERENCES residency_messages(id),
+    user_id TEXT NOT NULL REFERENCES users(id), read_at TEXT NOT NULL, PRIMARY KEY(message_id,user_id))`,
   `CREATE TABLE IF NOT EXISTS residency_notifications (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), event TEXT NOT NULL,
     created_at TEXT NOT NULL, read_at TEXT)`,

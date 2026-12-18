@@ -155,10 +155,13 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
         JOIN residency_case_requirements r ON r.id=d.requirement_id JOIN residency_cases c ON c.id=r.case_id
         WHERE ${condition} AND d.status='pending'`,args);
       const unread=await one(tx,'SELECT count(*) AS total FROM residency_notifications WHERE user_id=? AND read_at IS NULL',[user.id]);
+      const unreadMessages=await one(tx,`SELECT count(*) AS total FROM residency_messages m JOIN residency_cases c ON m.case_id=c.id
+        WHERE ${condition} ${mode==='applicant'?"AND m.audience='applicant'":''} AND m.sender_id<>?
+          AND NOT EXISTS(SELECT 1 FROM residency_message_reads r WHERE r.user_id=? AND r.message_id=m.id)`,[...args,user.id,user.id]);
       const appointments=await select(tx,`SELECT a.id,a.starts_at,a.method,c.reference FROM residency_appointments a
         JOIN residency_cases c ON c.id=a.case_id WHERE ${condition} AND a.status='scheduled' AND a.starts_at>=?
         ORDER BY a.starts_at LIMIT 12`,[...args,now()]);
-      return {counts,pending:Number(pending.total),unread:Number(unread.total),appointments};
+      return {counts,pending:Number(pending.total),unread:Number(unread.total),unreadMessages:Number(unreadMessages.total),appointments};
     }));
     target.get(root,read(async(tx,req,actor)=>{
       const user=await principal(tx,actor,mode), q=listQuery.parse(req.query);
@@ -194,11 +197,21 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
         tasks:mode==='applicant'?undefined:await select(tx,'SELECT * FROM residency_tasks WHERE case_id=? ORDER BY due_at LIMIT 100',[record.id]),
       };
     })));
-    target.get(base+'/messages',read(caseOperation(async(tx,req,record)=>{
+    target.get(base+'/messages',read(caseOperation(async(tx,req,record,user)=>{
       const {page:current}=pageQuery.parse(req.query);
-      return select(tx,`SELECT m.id,m.body,m.audience,m.created_at,u.name FROM residency_messages m JOIN users u ON u.id=m.sender_id
+      return select(tx,`SELECT m.id,m.body,m.audience,m.created_at,u.name,(m.sender_id=?) AS mine,r.read_at
+        FROM residency_messages m JOIN users u ON u.id=m.sender_id LEFT JOIN residency_message_reads r ON r.message_id=m.id AND r.user_id=?
         WHERE m.case_id=? ${mode==='applicant'?"AND m.audience='applicant'":''} ORDER BY m.created_at DESC,m.id LIMIT 25 OFFSET ?`,
-        [record.id,(current-1)*25]);
+        [user.id,user.id,record.id,(current-1)*25]);
+    })));
+    target.post(base+'/messages/read',mutate(caseOperation(async(tx,req,record,user)=>{
+      const {ids}=z.strictObject({ids:z.array(z.uuid()).min(1).max(25)}).parse(req.body);
+      const placeholders=ids.map(()=>'?').join(',');
+      await write(tx,`INSERT OR IGNORE INTO residency_message_reads
+        SELECT m.id,?,? FROM residency_messages m WHERE m.case_id=? AND m.id IN (${placeholders})
+          AND m.sender_id<>? ${mode==='applicant'?"AND m.audience='applicant'":''}`,
+        [user.id,now(),record.id,...ids,user.id]);
+      return {ok:true};
     })));
     target.post(base+'/messages',mutate(caseOperation(async(tx,req,record,user)=>{
       const {body,audience}=z.strictObject({body:note,audience:z.enum(['applicant','staff'])}).parse(req.body);

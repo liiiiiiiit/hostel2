@@ -6,8 +6,8 @@ import {residencyWorkflow} from '../../types/residency';
 import {ActionForm,Callout,displayTime,Field,key,Load,Pages,Reason,type CaseDetail,type Item,type Mode} from './ResidencyShared';
 import {CaseDocuments,CaseAppointments,CaseFinance,CaseTasks,ExternalOutcome} from './ResidencyCaseActions';
 
-type Message={id:string;name:string;body:string;audience:'staff'|'applicant';created_at:string};
-type CaseOverview={counts:{status:string;total:number}[];pending:number;unread:number;
+type Message={id:string;name:string;body:string;audience:'staff'|'applicant';created_at:string;mine:number;read_at:string|null};
+type CaseOverview={counts:{status:string;total:number}[];pending:number;unread:number;unreadMessages:number;
   appointments:{id:string;starts_at:string;method:string;reference:string}[]};
 export function ResidencyOverview({mode,calendarOnly=false}:{mode:Mode;calendarOnly?:boolean}){
   const {currentLang:lang}=useLanguage(),t=residencyText(lang);
@@ -20,7 +20,7 @@ export function ResidencyOverview({mode,calendarOnly=false}:{mode:Mode;calendarO
     {data&&<>
       {!calendarOnly&&<div className="residency-grid w-full">
         {([[mode==='admin'?'submitted':'active',mode==='admin'?(data.counts.find(row=>row.status==='submitted')?.total??0):showActive],
-          ['document_review',data.pending],['notifications',data.unread]] as const).map(([label,number])=>
+          ['document_review',data.pending],['messages',data.unreadMessages],['notifications',data.unread]] as const).map(([label,number])=>
           <article className="residency-card" key={label}><h3>{t(label)}</h3><strong>{number.toLocaleString(lang)}</strong></article>)}
       </div>}
       {!calendarOnly&&!!data.appointments.length&&<h3>{t('appointments')}</h3>}
@@ -134,15 +134,17 @@ function AssignForm({url,record,t,refresh}:{url:string;record:CaseDetail;t:Resid
 function CaseMessages({url,mode,lang,t,disabled}:{url:string;mode:Mode;lang:'fa'|'en'|'ru'|'hy';t:ResidencyText;disabled:boolean}){
   const [page,setPage]=useState(1);
   const listing=useResidencyData<Message[]>(url+'/messages?page='+page);
+  const unread=listing.data?.filter(item=>!item.mine&&!item.read_at).map(item=>item.id)??[];
   return <section className="residency-panel"><h2>{t('messages')}</h2>
     <Load loading={!listing.data} error={listing.error} t={t} retry={listing.refresh}/>
     {listing.data?.length===0&&<Callout>{t('empty')}</Callout>}
     {listing.data?.map(item=><article className="residency-row" key={item.id}><div>
-      <strong>{item.name}</strong> · <bdi>{displayTime(item.created_at,lang)}</bdi>
+      <strong className={!item.mine&&!item.read_at?'font-bold underline':undefined}>{item.name}</strong> · <bdi>{displayTime(item.created_at,lang)}</bdi>
       {item.audience==='staff'&&<p><strong>{t('note')}</strong></p>}
       <p className="whitespace-pre-wrap">{item.body}</p>
     </div></article>)}
     {(page>1||listing.data?.length===25)&&<Pages page={page} next={listing.data?.length===25} onPage={setPage} t={t}/>}
+    {!!unread.length&&<ActionForm url={url+'/messages/read'} label={t('markRead')} t={t} refresh={listing.refresh} payload={()=>({ids:unread})}/>}
     {!disabled&&<ActionForm url={url+'/messages'} label={t('send')} t={t} refresh={()=>{setPage(1);listing.refresh();}} payload={data=>({
       body:data.get('body'),audience:data.has('staff')?'staff':'applicant',
     })}>

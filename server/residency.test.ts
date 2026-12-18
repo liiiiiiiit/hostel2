@@ -134,7 +134,13 @@ test('Residency session, catalog, case isolation, workflow, records, reminders a
   await staff.request(staffUrl+'/status','POST',{status:'review',version:staffCase.version});
   await staff.request(staffUrl+'/messages','POST',{body:'Synthetic internal note',audience:'staff'});
   await staff.request(staffUrl+'/messages','POST',{body:'Synthetic applicant message',audience:'applicant'});
-  assert.deepEqual((await alice.request(privateUrl+'/messages')).data.map((row:{body:string})=>row.body),['Synthetic applicant message']);
+  const visibleMessages=(await alice.request(privateUrl+'/messages')).data;
+  assert.deepEqual(visibleMessages.map((row:{body:string})=>row.body),['Synthetic applicant message']);
+  const unread=(await alice.request('/api/residency/cases/overview')).data;
+  assert.equal(unread.unreadMessages,1);
+  await bob.request(privateUrl+'/messages/read','POST',{ids:[visibleMessages[0].id]},404);
+  await alice.request(privateUrl+'/messages/read','POST',{ids:[visibleMessages[0].id]});
+  assert.equal((await alice.request('/api/residency/cases/overview')).data.unreadMessages,0);
   await bob.request(privateUrl+'/messages','POST',{body:'Other account',audience:'applicant'},404);
   const date=new Date(Date.now()+2*86400000).toISOString();
   await staff.request('/api/residency/specialist/availability','POST',{startsAt:date,endsAt:new Date(Date.parse(date)+3600000).toISOString()});
