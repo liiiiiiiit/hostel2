@@ -179,6 +179,19 @@ test('Residency session, catalog, case isolation, workflow, records, reminders a
   await staff.request(download,'GET',undefined,404);
   await staff.request(staffUrl+'/messages','POST',{body:'Former specialist',audience:'staff'},404);
   await another.request(staffUrl+'/documents/'+evidence+'/review','POST',{status:'accepted',reason:''});
+  for(const stage of ['document_review','preparation','ready']){
+    const latest=(await another.request(staffUrl)).data;
+    await another.request(staffUrl+'/status','POST',{status:stage,version:latest.version});
+  }
+  const external=(await admin.request(adminUrl)).data;
+  const event={document:evidence,occurredAt:new Date().toISOString(),reason:'Synthetic verified event',confirmed:true};
+  await admin.request(adminUrl+'/external','POST',{...event,status:'approved',version:external.version},409);
+  await admin.request(adminUrl+'/external','POST',{...event,status:'submitted',version:external.version});
+  await admin.request(adminUrl+'/external','POST',{...event,status:'approved',version:external.version+1});
+  const official=(await alice.request(privateUrl)).data;
+  assert.equal(official.status,'outcome');
+  assert.equal(official.external_status,'approved');
+  assert.equal(official.financial_status,'partial');
   await admin.request('/api/admin/residency/specialists','PUT',{userId:otherId,active:false,languages:['en'],specialization:'',
     qualifications:'',limit:8,confirmed:true,reason:'Synthetic suspension'});
   await another.request(staffUrl,'GET',undefined,401);
