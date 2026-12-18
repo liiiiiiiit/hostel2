@@ -79,12 +79,14 @@ try{
   if(artifacts)await page.screenshot({path:join(artifacts,'residency-applicant-confirmation.png')});
   await login('specialist1@residency.example.test');
   await page.goto(origin+'/#/residency-specialist');
+  await page.reload();
   await page.getByRole('heading',{name:'Residency specialist workspace'}).waitFor();
   await page.getByRole('button',{name:'Details',exact:true}).first().click();
   await page.getByRole('button',{name:'Documents and checklist',exact:true}).waitFor();
   await login('admin1@residency.example.test');
   await page.setViewportSize({width:1366,height:920});
   await page.goto(origin+'/#/admin');
+  await page.reload();
   await page.getByRole('button',{name:'Residency management',exact:true}).click();
   await page.getByRole('button',{name:'Service catalog',exact:true}).click();
   await page.getByRole('heading',{name:'Service catalog',exact:true}).waitFor();
