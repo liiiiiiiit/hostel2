@@ -91,6 +91,10 @@ try{
   await page.getByRole('button',{name:'Service catalog',exact:true}).click();
   await page.getByRole('heading',{name:'Service catalog',exact:true}).waitFor();
   if(artifacts)await page.screenshot({path:join(artifacts,'residency-admin-catalog.png')});
+  await page.getByRole('button',{name:'Edit',exact:true}).first().click();
+  await page.getByLabel('Featured',{exact:true}).uncheck();
+  await page.getByRole('button',{name:'Save',exact:true}).click();
+  await page.getByText('Published · v2',{exact:true}).waitFor();
   console.log('Residency browser passed on '+browser.version()+' with four languages, ten widths, applicant submission, specialist and admin.');
 }finally{
   await browser?.close();
