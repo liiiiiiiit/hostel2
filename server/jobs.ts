@@ -1,3 +1,5 @@
+import {maintainPrivateDocuments,purgePrivateDocumentFiles} from './residency-documents.js';
+import {runResidencyReminders} from './residency-operations.js';
 import {queueMediaDeletion,drainMediaDeletions} from './media-cleanup.js';
 import { Store } from "./domain.js";
 import type { Database } from "./database.js";
@@ -58,15 +60,24 @@ export async function scheduledWork(
     });
     await tx.execute({sql:'DELETE FROM sessions WHERE expires_at<?',args:[now]});
     await tx.execute({sql:'DELETE FROM rate_limits WHERE expires_at<?',args:[now]});
-    return { reminders, expired, removed };
+    const residencyReminders=process.env.RESIDENCY_CASES_READY==='true'?await runResidencyReminders(tx):0;
+    return { reminders, expired, removed, ...(residencyReminders?{residencyReminders}:{}) };
   },{scope:{...Object.fromEntries(tables.map(table=>[table.table,none])),
     app_settings:{sql:'1'},coupons:{sql:'1'},
     bookings:due,properties:hosts,
     users:where(`role='admin' OR id IN (SELECT user_id FROM manager_properties WHERE hostel_id IN (SELECT id FROM properties WHERE ${hosts.sql})) OR id IN (SELECT traveler_user_id FROM bookings WHERE ${due.sql})`,...(hosts.args??[]),...(due.args??[])),
   }});
   const mediaCleanup=await drainMediaDeletions(database);
+  let documentsExpired=0,documentFilesPurged=0,residencyMaintenanceFailed=false;
+  try{
+    if(process.env.RESIDENCY_DOCUMENTS_READY==='true'){
+      documentsExpired=await database.sqlTransaction(tx=>maintainPrivateDocuments(tx,now));
+      documentFilesPurged=await purgePrivateDocumentFiles(database,now);
+    }
+  }catch{residencyMaintenanceFailed=true;}
   return {
     ...counts,mediaCleanup,
+    ...(documentsExpired||documentFilesPurged||residencyMaintenanceFailed?{documentsExpired,documentFilesPurged,residencyMaintenanceFailed}:{}),
     ...(deliver
       ? await deliverNotifications(database)
       : { attempted: 0, sent: 0 }),

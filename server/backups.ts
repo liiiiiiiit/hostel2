@@ -1,3 +1,4 @@
+import { residencyAuditTriggers } from './residency-schema.js';
 import {applicationEnvironment,assertDatabaseIdentity} from './environment.js';
 import type { Client } from "@libsql/client";
 import {
@@ -6,7 +7,7 @@ import {
   createCipheriv,
   createDecipheriv,
 } from "node:crypto";
-import { readFile, mkdir, readdir, unlink, open, lstat, rmdir, mkdtemp, link, copyFile, rm } from "node:fs/promises";
+import { readFile, mkdir, readdir, unlink, open, lstat, rmdir, mkdtemp, link, copyFile, rm, realpath } from "node:fs/promises";
 import path from "node:path";
 import {tmpdir} from "node:os";
 import {constants} from "node:fs";
@@ -17,6 +18,8 @@ export interface Snapshot {
   tables: { name: string; sql: string; columns: string[]; rows: unknown[][] }[];
   indexes?: { name:string; sql:string }[];
   sequences?: {name:string;value:unknown}[];
+  residencyAuditTriggers?: string[];
+  privateDocuments?: {key:string;bytes:string;sha256:string}[];
   extraFiles?: {path:string;bytes:string;sha256:string}[];
   assets: { id: string; url: string; bytes: string; sha256: string }[];
 }
@@ -35,7 +38,12 @@ export async function exportSnapshot(client:Client,readAsset?:(asset:Record<stri
  const pin=async(file:string,expected?:number)=>{const info=await lstat(file);if(!info.isFile()||info.isSymbolicLink()||expected!==undefined&&info.size!==expected)throw Error('Media length disagrees with database metadata or media is not a regular file.');if(!pins)pins=await mkdtemp(path.join(tmpdir(),'yh-backup-media-'));const target=path.join(pins,crypto.randomUUID());try{await link(file,target);}catch(e){if((e as NodeJS.ErrnoException).code!=='EXDEV')throw e;await copyFile(file,target,constants.COPYFILE_EXCL);}return target;};
  try{
   if((await tx.execute('PRAGMA integrity_check')).rows.some(r=>r.integrity_check!=='ok')||(await tx.execute('PRAGMA foreign_key_check')).rows.length)throw Error('Source database integrity failed; no backup published.');
-  if((await tx.execute("SELECT name FROM sqlite_master WHERE type IN ('view','trigger')")).rows.length)throw Error('Snapshot requires explicit support for views/triggers; use the WAL-safe physical relocation procedure instead of losing schema objects.');
+  const specialSchema=(await tx.execute("SELECT name,sql,type FROM sqlite_master WHERE type IN ('view','trigger') ORDER BY name")).rows;
+  for(const object of specialSchema) {
+    const expected=residencyAuditTriggers[String(object.name) as keyof typeof residencyAuditTriggers];
+    if(object.type!=='trigger'||!expected||object.sql!==expected) throw Error('Snapshot requires explicit support for views/triggers.');
+  }
+  const auditTriggers=specialSchema.map(row=>String(row.name));
   const schema=(await tx.execute("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")).rows;
   const tables:Snapshot['tables']=[];
   for(const table of schema){const result=await tx.execute('SELECT * FROM '+identifier(String(table.name)));tables.push({name:String(table.name),sql:String(table.sql),columns:result.columns,rows:result.rows.map(row=>result.columns.map(column=>{const encoded=encodeSQLValue(row[column]);reserve(Buffer.byteLength(JSON.stringify(encoded)??'null'));return encoded;}))});}
@@ -44,6 +52,20 @@ export async function exportSnapshot(client:Client,readAsset?:(asset:Record<stri
   for(const row of assetTable?.rows??[]){const asset=Object.fromEntries(assetTable!.columns.map((key,i)=>[key,decodeSQLValue(row[i])]));const expected=Number(asset.bytes);if(!Number.isSafeInteger(expected)||expected<0)throw Error('Invalid media byte count');reserve(Math.ceil(expected*4/3)+1024);plans.push({asset,expected,...(readAsset?{bytes:await readAsset(asset)}:asset.backend==='local'?{file:await pin(path.join(mediaDirectory(),path.basename(String(asset.storage_key))),expected)}:{})});}
   const extraPlans:{path:string;file:string}[]=[];
   if(!readAsset){const excluded=new Set(plans.filter(p=>p.asset.backend==='local').map(p=>path.basename(String(p.asset.storage_key))));const visit=async(relative='')=>{let entries;try{entries=await readdir(path.join(mediaDirectory(),relative),{withFileTypes:true});}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT'&&!relative)return;throw e;}for(const entry of entries){const name=relative?relative+'/'+entry.name:entry.name,file=path.join(mediaDirectory(),name);if(entry.isSymbolicLink())throw Error('Media symlinks are not accepted in complete backups.');if(entry.isDirectory())await visit(name);else if(entry.isFile()&&!excluded.has(name)){reserve(Math.ceil((await lstat(file)).size*4/3)+1024);extraPlans.push({path:name,file:await pin(file)});}}};await visit();}
+  const privatePlans:{key:string;file:string}[]=[];
+  const documentTable=tables.find(table=>table.name==='residency_documents');
+  for(const row of documentTable?.rows??[]) {
+    const column=(name:string)=>decodeSQLValue(row[documentTable!.columns.indexOf(name)]);
+    if(column('status')==='deleted')continue;
+    const root=process.env.RESIDENCY_PRIVATE_DIR;
+    const key=String(column('storage_key')),bytes=Number(column('bytes'))+28;
+    if(!root||!path.isAbsolute(root)||!(/^[a-f0-9]{64}$/).test(key)||!Number.isSafeInteger(bytes)||bytes<=28)
+      throw Error('Invalid residency document backup metadata or storage configuration.');
+    const info=await lstat(root);
+    if(!info.isDirectory()||info.isSymbolicLink()||(info.mode&0o077)!==0) throw Error('Private document root is not private.');
+    reserve(Math.ceil(bytes*4/3)+1024);
+    privatePlans.push({key,file:await pin(path.join(root,key),bytes)});
+  }
   const hasSequences=(await tx.execute("SELECT name FROM sqlite_master WHERE name='sqlite_sequence'")).rows.length;const sequences=hasSequences?(await tx.execute('SELECT name,seq FROM sqlite_sequence')).rows.map(r=>({name:String(r.name),value:encodeSQLValue(r.seq)})):[];
   // Pin immutable local uploads under the same write lock used by API/worker deletion,
   // then release it before reading/encoding media. Unlinks cannot invalidate the pins.
@@ -51,7 +73,13 @@ export async function exportSnapshot(client:Client,readAsset?:(asset:Record<stri
   const assets:Snapshot['assets']=[];
   for(const {asset,expected,file,bytes:provided} of plans){let bytes=provided;if(!bytes&&file)bytes=await readFile(file);if(!bytes){if(applicationEnvironment()==='staging')throw Error('Staging backups cannot access remote media.');const url=new URL(String(asset.url));if(url.protocol!=='https:'||!url.hostname.endsWith('.blob.vercel-storage.com'))throw Error('Unsupported asset origin');const response=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!response.ok||!response.body)throw Error('Asset backup download failed');const reader=response.body.getReader(),chunks:Buffer[]=[];let size=0;try{for(;;){const result=await reader.read();if(result.done)break;size+=result.value.length;if(size>expected)throw Error('Remote media exceeds its registered length');chunks.push(Buffer.from(result.value));}}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}bytes=Buffer.concat(chunks);}if(bytes.length!==expected)throw Error('Media length disagrees with database metadata; no backup published.');assets.push({id:String(asset.id),url:String(asset.url),bytes:bytes.toString('base64'),sha256:hash(bytes)});}
   const extraFiles:NonNullable<Snapshot['extraFiles']>=[];for(const item of extraPlans){const bytes=await readFile(item.file);extraFiles.push({path:item.path,bytes:bytes.toString('base64'),sha256:hash(bytes)});}
-  return {version:1,createdAt:new Date().toISOString(),tables,indexes,assets,...(sequences.length?{sequences}:{}),...(extraFiles.length?{extraFiles}:{})};
+  const privateDocuments:NonNullable<Snapshot['privateDocuments']>=[];
+  for(const item of privatePlans){
+    const bytes=await readFile(item.file);
+    privateDocuments.push({key:item.key,bytes:bytes.toString('base64'),sha256:hash(bytes)});
+  }
+  return {version:1,createdAt:new Date().toISOString(),tables,indexes,assets,
+    ...(auditTriggers.length?{residencyAuditTriggers:auditTriggers}:{}),...(privateDocuments.length?{privateDocuments}:{}),...(sequences.length?{sequences}:{}),...(extraFiles.length?{extraFiles}:{})};
  }catch(e){if(!committed)await tx.rollback();throw e;}finally{tx.close();if(pins)await rm(pins,{recursive:true,force:true});}
 }
 function keyBytes(key: string) {
@@ -108,6 +136,7 @@ export async function restoreSnapshot(
     upload: (key: string, bytes: Buffer) => Promise<string>;
     remove: (url: string) => Promise<void>;
   },
+  privateRestoreRoot?:string,
 ) {
   if (
     (
@@ -125,6 +154,35 @@ export async function restoreSnapshot(
   if (!storage && (await readdir(targetMediaDirectory)).length)
     throw new Error("Restore requires an empty media directory.");
   const extras=snapshot.extraFiles??[];
+  const privateDocuments=snapshot.privateDocuments??[];
+  const expectedPrivate=new Map<string,number>();
+  const privateTable=snapshot.tables.find(table=>table.name==='residency_documents');
+  for(const row of privateTable?.rows??[]){
+    if(row[privateTable!.columns.indexOf('status')]==='deleted')continue;
+    expectedPrivate.set(String(row[privateTable!.columns.indexOf('storage_key')]),Number(decodeSQLValue(row[privateTable!.columns.indexOf('bytes')]))+28);
+  }
+  const triggers=snapshot.residencyAuditTriggers??[];
+  if(privateDocuments.length!==expectedPrivate.size||new Set(privateDocuments.map(entry=>entry.key)).size!==privateDocuments.length)
+    throw Error('Private document manifest does not match the database.');
+  if(triggers.some(name=>!Object.hasOwn(residencyAuditTriggers,name))||
+     snapshot.tables.some(table=>table.name==='residency_audit')&&triggers.length!==Object.keys(residencyAuditTriggers).length||
+     new Set(triggers).size!==triggers.length) throw Error('Invalid residency triggers in backup.');
+  if(privateDocuments.length){
+    if(!privateRestoreRoot||!path.isAbsolute(privateRestoreRoot)||storage)throw Error('A separate private document restore directory is required.');
+    const root=path.resolve(privateRestoreRoot),publicRoot=path.resolve(targetMediaDirectory);
+    const activeRoot=process.env.RESIDENCY_PRIVATE_DIR?path.resolve(process.env.RESIDENCY_PRIVATE_DIR):null;
+    const overlaps=(other:string)=>other===root||other.startsWith(root+path.sep)||root.startsWith(other+path.sep);
+    if(overlaps(publicRoot)||overlaps(process.cwd())||activeRoot&&overlaps(activeRoot)) throw Error('Private document restore paths must be isolated.');
+    await mkdir(root,{recursive:true,mode:0o700});
+    const info=await lstat(root);
+    if(info.isSymbolicLink()||!info.isDirectory()||(info.mode&0o077)||await realpath(root)!==root||(await readdir(root)).length)
+      throw Error('Private document restore target must be empty and private.');
+    for(const entry of privateDocuments) {
+      const bytes=Buffer.from(entry.bytes,'base64');
+      if(!/^[a-f0-9]{64}$/.test(entry.key)||expectedPrivate.get(entry.key)!==bytes.length||hash(bytes)!==entry.sha256)
+        throw Error('Private document checksum or manifest mismatch.');
+    }
+  }
   for(const file of extras){if(!file.path||file.path.split('/').some(p=>!p||p==='.'||p==='..')||/[\\\0]/.test(file.path)||path.isAbsolute(file.path)||hash(Buffer.from(file.bytes,'base64'))!==file.sha256)throw Error('Invalid extra media entry');}
   for (const asset of snapshot.assets)
     if (
@@ -184,7 +242,7 @@ export async function restoreSnapshot(
     await tx.execute('PRAGMA defer_foreign_keys=ON');
     for (const table of snapshot.tables) {
       for (const original of table.rows) {
-        const row = original.map(v=>replace(decodeSQLValue(v)));
+        const row = original.map(v=>table.name.startsWith('residency_')&&table.name!=='residency_service_revisions'?decodeSQLValue(v):replace(decodeSQLValue(v)));
         if (table.name === "media_assets") {
           row[table.columns.indexOf("backend")] = storage ? "blob" : "local";
           row[table.columns.indexOf("storage_key")] = storage
@@ -196,6 +254,12 @@ export async function restoreSnapshot(
           args: row as (string | number | null)[],
         });
       }
+    }
+    for(const name of triggers)await tx.execute(residencyAuditTriggers[name as keyof typeof residencyAuditTriggers]);
+    for(const entry of privateDocuments){
+      const file=path.join(privateRestoreRoot!,entry.key),handle=await open(file,'wx',0o600);
+      writtenFiles.push(file);
+      try{await handle.writeFile(Buffer.from(entry.bytes,'base64'));await handle.sync();}finally{await handle.close();}
     }
     if(snapshot.sequences?.length){await tx.execute('DELETE FROM sqlite_sequence');for(const sequence of snapshot.sequences){identifier(sequence.name);await tx.execute({sql:'INSERT INTO sqlite_sequence(name,seq) VALUES(?,?)',args:[sequence.name,decodeSQLValue(sequence.value) as number]});}}
     if((await tx.execute('PRAGMA foreign_key_check')).rows.length)throw new Error('Backup contains inconsistent references');
