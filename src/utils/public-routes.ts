@@ -8,6 +8,7 @@ import { parseRoute, routeHash, type Route } from "./navigation.js";
 export const publicLanguages: AppLanguage[] = ["fa", "en", "ru", "hy"];
 const list: Record<string, string> = {
   services: "services",
+  residency: "residency",
   tours: "tours",
   jobs: "jobs",
   recommendations: "recommendations",
@@ -41,7 +42,7 @@ export function parseBrowserRoute(path: string, hash: string): Route {
   }
   if (parts.length === 3) {
     const segment = (
-      { services: "service", hostels: "hostel", rentals: "rental", guides: "article" } as Record<
+      { residency: "residency-service", services: "service", hostels: "hostel", rentals: "rental", guides: "article" } as Record<
         string,
         string
       >
@@ -60,6 +61,7 @@ export function browserPath(
     articles: Article[];
   },
 ) {
+  if(view==='residency-detail')return `/${lang}/residency/${encodeURIComponent(String(params.slug??''))}`;
   if(view==='service-detail')return `/${lang}/services/${encodeURIComponent(String(params.slug??params.id??''))}`;
   const section =
     view === "hostel-detail"

@@ -1,3 +1,4 @@
+import { residencyText } from '../i18n/residency';
 import { servicesText } from '../i18n/services';
 import { ServiceCard } from '../components/ServiceCard';
 import { homeListings } from '../i18n/homeListings';
@@ -35,6 +36,7 @@ interface Props {
   articles: Article[];
   jobs?: JobPosting[];
   tours?: Tour[];
+  residencyEnabled?: boolean;
   services?: import('../types').ServiceListing[];
   serviceCategories?: import('../types').ServiceCategory[];
   phrases?: TravelPhrase[];
@@ -42,7 +44,7 @@ interface Props {
   getHostelRating: (hostelId: string) => { avg: number; count: number };
 }
 
-export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false,campaigns=[] }) => {
+export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, articles, jobs = [], tours = [], services = [], serviceCategories = [], onNavigate, getHostelRating, loading = false, unavailable = false,campaigns=[],residencyEnabled=false }) => {
   const text = publicSiteText(currentLang);
   const ux = homeExperience(currentLang);
   const listings = homeListings[currentLang], jobCopy = jobsText[currentLang], tourCopy = toursText[currentLang];
@@ -70,6 +72,7 @@ export const HomeView: React.FC<Props> = ({ currentLang, hostels, rentals, artic
     { view:'jobs', label:jobCopy.jobs, hint:listings.jobHint, Icon:BriefcaseBusiness },
     { view:'tours', label:tourCopy.nav, hint:listings.tourHint, Icon:Compass },
     { view:'services', label:serviceCopy.nav, hint:serviceCopy.hint, Icon:Building2 },
+    ...(residencyEnabled?[{view:'residency',label:residencyText(currentLang)('title'),hint:residencyText(currentLang)('apply'),Icon:Building2}]:[]),
     { view:'guide', label:text.guide, hint:ux.guideHint, Icon:BookOpen },
     { view:'translator', label:text.translator, hint:ux.translatorHint, Icon:Languages },
   ];

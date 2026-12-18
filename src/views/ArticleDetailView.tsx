@@ -1,3 +1,4 @@
+import { residencyText } from '../i18n/residency';
 import React from 'react';
 import { AppLanguage, Article } from '../types';
 import { UI_TRANSLATIONS } from '../i18n/translations';
@@ -15,6 +16,7 @@ interface Props {
   currentLang: AppLanguage;
   article: Article;
   relatedArticles: Article[];
+  residencyEnabled?: boolean;
   onNavigate: (view: string, params?: any) => void;
 }
 
@@ -61,6 +63,7 @@ export const ArticleDetailView: React.FC<Props> = ({
   currentLang,
   article,
   relatedArticles,
+  residencyEnabled=false,
   onNavigate,
 }) => {
   const isRtl = currentLang === 'fa';
@@ -151,6 +154,8 @@ export const ArticleDetailView: React.FC<Props> = ({
       )}
 
       {/* Related Articles */}
+      {residencyEnabled&&/residen|immigr|visa|اقامت|مهاجرت|ویزا|миграц|проживан|կացութ|ներգաղթ/i.test(article.category+' '+article.slug)&&
+        <button className="button-secondary my-4" onClick={()=>onNavigate("residency")}>{residencyText(currentLang)("title")}</button>}
       {relatedArticles.length > 0 && (
         <div className="pt-8 border-t border-slate-200 space-y-4">
           <h2 className="text-lg font-bold text-slate-900">{tr.relatedArticlesTitle}</h2>

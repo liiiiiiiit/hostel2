@@ -1,3 +1,5 @@
+import { residencyText } from '../i18n/residency';
+import { ResidencyAdmin } from '../components/admin/residency/ResidencyAdmin';
 import {CentralAdminOverview} from '../components/admin/CentralAdminOverview';
 import {MarketingAdmin} from '../components/admin/MarketingAdmin';
 import {marketingText,type MarketingKey} from '../i18n/marketing';
@@ -87,7 +89,7 @@ interface Props {
 }
 type Section =
   | "marketing" | "marketing-campaigns" | "marketing-banners" | "marketing-popups" | "marketing-announcements" | "marketing-analytics" | "marketing-archive"
-  | "records" | "health" | "cases" | "settings"
+  | "residency" | "records" | "health" | "cases" | "settings"
   | "service-providers"
   | "rental-owners"
   | "moderation"
@@ -173,7 +175,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   const inquiries = state.rentalInquiries.filter(
     (i) => i.status === "pending_review",
   );
-  const isCentral=(id:string)=>id.startsWith('marketing')||['overview','records','health','cases'].includes(id)||!!moduleNav[id];
+  const isCentral=(id:string)=>id.startsWith('marketing')||['overview','records','health','cases','residency'].includes(id)||!!moduleNav[id];
   const go = (id: string, target?:{module:AdminModule;id:string}) => {
     if(actionLock.current)return;
     if(marketingDirty&&id!==section&&!window.confirm(mt.leave))return;
@@ -221,6 +223,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
   const moduleIcons:Partial<Record<AdminModule,React.ReactNode>>={users:<Users size={18}/>,rooms:<BedDouble size={18}/>,rentals:<House size={18}/>,rentalInquiries:<MessageSquare size={18}/>,employers:<BriefcaseBusiness size={18}/>,seekers:<UserRound size={18}/>,applications:<ClipboardList size={18}/>,tourProviders:<Compass size={18}/>,tourBookings:<CalendarDays size={18}/>,serviceRequests:<Inbox size={18}/>,categories:<ListChecks size={18}/>,translations:<Languages size={18}/>,media:<ImageIcon size={18}/>,activity:<Activity size={18}/>};
   const nav = [
     ...Object.entries({marketing:'overview','marketing-campaigns':'campaigns','marketing-banners':'banners','marketing-popups':'popups','marketing-announcements':'announcements','marketing-analytics':'analytics','marketing-archive':'archived'}).map(([id,label])=>({id,label:mt[label as MarketingKey],icon:<Tag size={17}/>})),
+    {id:"residency",label:residencyText(currentLang)("admin"),icon:<ClipboardList size={17}/>},
     {id:"records",label:ct.records,icon:<Search size={17}/>},
     {id:"health",label:ct.health,icon:<Activity size={17}/>},
     {id:"cases",label:ct.cases,icon:<Activity size={17}/>},
@@ -478,6 +481,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
         )}
         {section === "overview" && <CentralAdminOverview summary={summary} onRefresh={()=>setSummaryRevision(v=>v+1)} onRecords={module=>{setRegistryModule(module);go('records');}} onSection={id=>id==='bookings'?openBookings({status:'pending'}):go(id)}/>}
         {section === "records" && <CentralAdminRecords key={registryModule} initialModule={registryModule} onModuleChange={setRegistryModule} onWorkspace={go} onCase={(module,id)=>go('cases',{module,id})}/>}
+        {section === "residency" && <ResidencyAdmin/>}
         {section === "health" && <CentralAdminHealth/>}
         {section === "cases" && <CentralAdminCases key={caseTarget?caseTarget.module+':'+caseTarget.id:'all-cases'} target={caseTarget}/>}
         {section === "settings" && <PlatformSettings/>}
