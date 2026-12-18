@@ -309,16 +309,20 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
     await decideQuote(tx,record,user,idParam(req,'quote'),accept);
     return {ok:true};
   }));
-  router.post('/cases/:id/requirements/:requirement/upload',express.raw({type:['application/pdf','image/jpeg','image/png'],limit:maxDocumentBytes}),
-    async(req,res,next)=>{
+  router.post('/cases/:id/requirements/:requirement/upload',async(req,_res,next)=>{
+    try{
+      await rate(req,'document_write',6);
+      const id=idParam(req), requirement=idParam(req,'requirement');
+      await db.sqlTransaction(async tx=>{
+        await requireFlag(tx,'documents');
+        const {record,user}=await caseRow(tx,await session(req,tx),'applicant',id);
+        await uploadAllowed(tx,user,record,requirement);
+      },'read');
+      next();
+    }catch(error){next(error);}
+  },express.raw({type:['application/pdf','image/jpeg','image/png'],limit:maxDocumentBytes}),async(req,res,next)=>{
       try{
-        await rate(req,'document_write',6);
         const id=idParam(req), requirement=idParam(req,'requirement');
-        await db.sqlTransaction(async tx=>{
-          await requireFlag(tx,'documents');
-          const {record,user}=await caseRow(tx,await session(req,tx),'applicant',id);
-          await uploadAllowed(tx,user,record,requirement);
-        },'read');
         const file=await prepareDocument(req.body,(req.get('content-type')??'').split(';')[0]);
         const result=await db.sqlTransaction(async tx=>{
           await requireFlag(tx,'documents');
