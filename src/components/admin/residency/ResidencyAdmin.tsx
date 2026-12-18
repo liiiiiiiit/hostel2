@@ -3,7 +3,7 @@ import {useLanguage} from '../../../context/LanguageContext';
 import {residencyText,type ResidencyWord,type ResidencyText} from '../../../i18n/residency';
 import {useResidencyData} from '../../../services/residency';
 import {residencyFlagDefaults,type ResidencyFlags} from '../../../types/residency';
-import {ResidencyCases} from '../../residency/ResidencyCases';
+import {ResidencyCases,ResidencyOverview} from '../../residency/ResidencyCases';
 import {ActionForm,Callout,Field,languageNames,langs,Load,Pages,Reason} from '../../residency/ResidencyShared';
 import {ResidencyCatalogAdmin} from './ResidencyCatalogAdmin';
 import '../../../views/residency.css';
@@ -17,7 +17,7 @@ export function ResidencyAdmin(){
   return <div className="residency-shell">
     <nav className="residency-tabs" aria-label={t('admin')}>{pages.map(page=><button key={page} type="button" className="button-secondary"
       aria-current={tab===page?'page':undefined} onClick={()=>setTab(page)}>{t(page)}</button>)}</nav>
-    {tab==='overview'&&<ResidencyCases mode="admin"/>}
+    {tab==='overview'&&<><ResidencyOverview mode="admin"/><ResidencyCases mode="admin"/></>}
     {tab==='catalog'&&<ResidencyCatalogAdmin t={t} lang={lang}/>}
     {tab==='assessment'&&<AssessmentEditor t={t}/>}
     {tab==='settings'&&<Settings t={t}/>}

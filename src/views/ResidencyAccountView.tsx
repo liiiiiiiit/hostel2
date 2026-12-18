@@ -5,7 +5,7 @@ import type {User} from '../types';
 import type {ResidencyLanguage,ResidencyService} from '../types/residency';
 import {residencyMutation,useResidencyData} from '../services/residency';
 import {ActionForm,Callout,Field,LanguageSelect,Load,useSave,displayTime,yerevanTimestamp,type CaseDetail,type Navigate} from '../components/residency/ResidencyShared';
-import {ResidencyCases,ResidencyNotifications} from '../components/residency/ResidencyCases';
+import {ResidencyCases,ResidencyNotifications,ResidencyOverview} from '../components/residency/ResidencyCases';
 import './residency.css';
 
 export function ResidencyAccountView({user,mode,initialSlug,onNavigate,onSignIn}:{user:User|null;mode:'applicant'|'specialist';initialSlug:string;onNavigate:Navigate;onSignIn:()=>void}){
@@ -13,7 +13,7 @@ export function ResidencyAccountView({user,mode,initialSlug,onNavigate,onSignIn}
   const access=useResidencyData<{verified:boolean;applications:boolean;specialist:boolean}>(user?'/api/residency/access':null);
   const [tab,setTab]=useState(initialSlug?'apply':'overview'),[draft,setDraft]=useState<CaseDetail>();
   const [rev,setRevision]=useState(0);
-  const nav=mode==='applicant'?['overview','apply','notifications','reminders','privacy'] as const:['overview','availability','notifications'] as const;
+  const nav=mode==='applicant'?['overview','apply','notifications','reminders','privacy'] as const:['overview','appointments','availability','notifications'] as const;
   const available=mode==='applicant'||access.data?.specialist;
   return <div className="page-shell residency-shell">
     <h1 className="residency-heading">{t(mode==='applicant'?'applicant':'specialist')}</h1>
@@ -30,7 +30,9 @@ export function ResidencyAccountView({user,mode,initialSlug,onNavigate,onSignIn}
         {mode==='applicant'&&access.data.specialist&&<button className="button-secondary" onClick={()=>onNavigate('residency-specialist')}>{t('specialist')}</button>}
         {mode==='specialist'&&<button className="button-secondary" onClick={()=>onNavigate('residency-applicant')}>{t('applicant')}</button>}
       </div>
-      {tab==='overview'&&<ResidencyCases key={rev} mode={mode} onEdit={value=>{setDraft(value);setTab('apply');}}/>}
+      {tab==='overview'&&<><ResidencyOverview key={'summary-'+rev} mode={mode}/>
+        <ResidencyCases key={rev} mode={mode} onEdit={value=>{setDraft(value);setTab('apply');}}/></>}
+      {tab==='appointments'&&<ResidencyOverview mode={mode} calendarOnly/>}
       {tab==='apply'&&(access.data.applications
         ?<ApplicationForm key={draft?.id??initialSlug} existing={draft} initialSlug={initialSlug} user={user!} lang={lang} t={t}
           onNavigate={onNavigate} done={()=>{setRevision(rev+1);setTab('overview');setDraft(undefined);}}/>

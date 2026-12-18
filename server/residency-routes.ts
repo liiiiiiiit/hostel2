@@ -146,6 +146,20 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
         const {record,user}=await caseRow(tx,actor,mode,idParam(req));
         return operation(tx,req,record,user);
       };
+    target.get(root+'/overview',read(async(tx,_req,actor)=>{
+      const user=await principal(tx,actor,mode);
+      const condition=mode==='admin'?"c.status<>'draft'":mode==='applicant'?'c.owner_id=?':"c.specialist_id=? AND c.status<>'draft'";
+      const args=mode==='admin'?[]:[user.id];
+      const counts=await select(tx,`SELECT c.status,count(*) AS total FROM residency_cases c WHERE ${condition} GROUP BY c.status`,args);
+      const pending=await one(tx,`SELECT count(*) AS total FROM residency_documents d
+        JOIN residency_case_requirements r ON r.id=d.requirement_id JOIN residency_cases c ON c.id=r.case_id
+        WHERE ${condition} AND d.status='pending'`,args);
+      const unread=await one(tx,'SELECT count(*) AS total FROM residency_notifications WHERE user_id=? AND read_at IS NULL',[user.id]);
+      const appointments=await select(tx,`SELECT a.id,a.starts_at,a.method,c.reference FROM residency_appointments a
+        JOIN residency_cases c ON c.id=a.case_id WHERE ${condition} AND a.status='scheduled' AND a.starts_at>=?
+        ORDER BY a.starts_at LIMIT 12`,[...args,now()]);
+      return {counts,pending:Number(pending.total),unread:Number(unread.total),appointments};
+    }));
     target.get(root,read(async(tx,req,actor)=>{
       const user=await principal(tx,actor,mode), q=listQuery.parse(req.query);
       const scope=mode==='admin'?"c.status<>'draft'":mode==='applicant'?'c.owner_id=?':"c.specialist_id=? AND c.status<>'draft'";

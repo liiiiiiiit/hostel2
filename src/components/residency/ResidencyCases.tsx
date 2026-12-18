@@ -7,6 +7,31 @@ import {ActionForm,Callout,displayTime,Field,key,Load,Pages,Reason,type CaseDeta
 import {CaseDocuments,CaseAppointments,CaseFinance,CaseTasks,ExternalOutcome} from './ResidencyCaseActions';
 
 type Message={id:string;name:string;body:string;audience:'staff'|'applicant';created_at:string};
+type CaseOverview={counts:{status:string;total:number}[];pending:number;unread:number;
+  appointments:{id:string;starts_at:string;method:string;reference:string}[]};
+export function ResidencyOverview({mode,calendarOnly=false}:{mode:Mode;calendarOnly?:boolean}){
+  const {currentLang:lang}=useLanguage(),t=residencyText(lang);
+  const listing=useResidencyData<CaseOverview>(residencyRoot(mode)+'/cases/overview');
+  const data=listing.data;
+  const showActive=(data?.counts??[]).filter(row=>!['draft','completed','cancelled','withdrawn','archived'].includes(row.status))
+    .reduce((count,row)=>count+row.total,0);
+  return <section className="residency-panel">
+    <h2>{t(calendarOnly?'appointments':'overview')}</h2><Load t={t} error={listing.error} loading={!data} retry={listing.refresh}/>
+    {data&&<>
+      {!calendarOnly&&<div className="residency-grid w-full">
+        {([[mode==='admin'?'submitted':'active',mode==='admin'?(data.counts.find(row=>row.status==='submitted')?.total??0):showActive],
+          ['document_review',data.pending],['notifications',data.unread]] as const).map(([label,number])=>
+          <article className="residency-card" key={label}><h3>{t(label)}</h3><strong>{number.toLocaleString(lang)}</strong></article>)}
+      </div>}
+      {!calendarOnly&&!!data.appointments.length&&<h3>{t('appointments')}</h3>}
+      {calendarOnly&&!data.appointments.length&&<Callout>{t('empty')}</Callout>}
+      {data.appointments.map(item=><article className="residency-row" key={item.id}>
+        <strong><bdi>{item.reference}</bdi></strong><bdi>{displayTime(item.starts_at,lang)}</bdi><span>{t(key(item.method))}</span>
+      </article>)}
+    </>}
+  </section>;
+}
+
 export function ResidencyCases({mode,onEdit,initialId}:{mode:Mode;onEdit?:(item:CaseDetail)=>void;initialId?:string}){
   const {currentLang:lang}=useLanguage(),t=residencyText(lang);
   const [selected,setSelected]=useState(initialId??''),[page,setPage]=useState(1);
@@ -16,7 +41,7 @@ export function ResidencyCases({mode,onEdit,initialId}:{mode:Mode;onEdit?:(item:
   const list=useResidencyData<Item[]>(selected?null:root+'?'+params);
   const back=()=>{setSelected('');list.refresh();};
   if(selected)return <CaseWorkspace key={selected} id={selected} mode={mode} root={root} back={back} onEdit={onEdit}/>;
-  return <section className="residency-panel"><h2>{t('applicant')}</h2>
+  return <section className="residency-panel"><h2>{t(mode==='applicant'?'applicant':'caseRef')}</h2>
     <form className="residency-form" onSubmit={event=>{
       event.preventDefault();const data=new FormData(event.currentTarget);setPage(1);
       setQuery({search:String(data.get('search')??''),status:String(data.get('status')??'')});
