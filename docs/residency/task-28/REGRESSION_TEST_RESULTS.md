@@ -16,7 +16,7 @@ Verified baseline: `codex/hero-clean-controls` at `42ee0ea71973ccd3728297d282348
 | `npm run release:assets` | Passed |
 | `npm run test:residency` | Passed. Verified API lifecycle, isolation, legal evidence, scanner availability and rejection, retention, encrypted backup and restore. |
 | `npm run test:residency-browser` | Passed on Chromium 158 and WebKit 27.2. Four languages and ten public widths, mobile dark mode, focus, applicant request, specialist navigation and central administration. |
-| `npm run test:responsive` | Initial broad run stopped at a navigation timeout. Separate offline reruns were started after removing concurrent writes to build output. |
-| `npm run test:ipad` | Initial WebKit launch was blocked by missing GTK/Cairo libraries. Retested using WebKit 27.2 with temporary dependencies. |
+| `npm run test:responsive` | All 3,324 measured states passed across four languages and 13 widths. Persian completed in the broader retry. Separate English, Russian and Armenian runs each reported 831 passed states. The first broad invocation had a navigation timeout while other commands rebuilt shared output. |
+| `npm run test:ipad` | Passed on WebKit 27.2 with 200 form layouts and 40 date/search flows. Temporary GTK, Cairo and LZO dependencies resolved the initial launcher failure. |
 
 Screenshots use synthetic data and include [public Persian mobile](evidence/residency-public-fa.png), [applicant confirmation](evidence/residency-applicant-confirmation.png) and [central admin catalog](evidence/residency-admin-catalog.png).
