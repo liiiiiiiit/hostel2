@@ -3,6 +3,8 @@
 .residency-hero h1 { color: inherit; font-size: clamp(1.65rem, 4vw, 3.2rem); font-weight: 750; line-height: 1.25; }
 .residency-hero p { max-inline-size: 62ch; line-height: 1.85; color: #f0f3ec; }
 .residency-hero-icon { color: #f0d5a3; }
+.residency-hero .button-primary { color: #15382f; background: #e9ce98; }
+.residency-hero .button-primary:hover { background: #f2dcae; }
 .residency-hero .button-secondary { color: #15382f; background: #f9f5e8; }
 .residency-disclaimer,.residency-callout { background: #f4efe2; border: 1px solid #d9c6a1; color: #3b3022; padding: .8rem 1rem; border-radius: .85rem; overflow-wrap: anywhere; }
 .residency-disclaimer { display: flex; align-items: flex-start; gap: .7rem; }

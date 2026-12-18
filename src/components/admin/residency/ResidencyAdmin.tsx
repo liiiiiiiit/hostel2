@@ -15,7 +15,6 @@ export function ResidencyAdmin(){
   const {currentLang:lang}=useLanguage(),t=residencyText(lang);
   const [tab,setTab]=useState<typeof pages[number]>('overview');
   return <div className="residency-shell">
-    <h2 className="residency-heading">{t('admin')}</h2>
     <nav className="residency-tabs" aria-label={t('admin')}>{pages.map(page=><button key={page} type="button" className="button-secondary"
       aria-current={tab===page?'page':undefined} onClick={()=>setTab(page)}>{t(page)}</button>)}</nav>
     {tab==='overview'&&<ResidencyCases mode="admin"/>}

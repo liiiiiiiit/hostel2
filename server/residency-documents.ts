@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { spawn } from 'node:child_process';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
@@ -60,15 +61,23 @@ export async function prepareDocument(bytes: unknown, mime: string) {
   checkType(bytes,mime);
   const {root,key,scanner}=await configuration();
   await scan(scanner,bytes);
+  let contents=bytes;
+  if(mime!=='application/pdf'){
+    try {
+      const image=sharp(bytes,{limitInputPixels:20_000_000,failOn:'warning'});
+      contents=await (mime==='image/jpeg'?image.rotate().jpeg({quality:90}):image.rotate().png()).toBuffer();
+      if(contents.length>maxDocumentBytes)throw new Error('Normalized image exceeds size limit');
+    } catch { throw new ResidencyError(415,'fileType'); }
+  }
   const storageKey=randomBytes(32).toString('hex'), iv=randomBytes(12), cipher=createCipheriv('aes-256-gcm',key,iv);
   cipher.setAAD(Buffer.from(storageKey+':'+mime));
-  const encrypted=Buffer.concat([cipher.update(bytes),cipher.final()]);
+  const encrypted=Buffer.concat([cipher.update(contents),cipher.final()]);
   const file=await open(join(root,storageKey),constants.O_CREAT|constants.O_EXCL|constants.O_WRONLY|constants.O_NOFOLLOW,0o600);
   try { await file.writeFile(Buffer.concat([iv,cipher.getAuthTag(),encrypted])); await file.sync(); }
   finally { await file.close(); }
   const directory=await open(root,'r');
   try { await directory.sync(); } finally { await directory.close(); }
-  return {storageKey,mime,bytes:bytes.length};
+  return {storageKey,mime,bytes:contents.length};
 }
 
 export async function readDocument(row: Row) {

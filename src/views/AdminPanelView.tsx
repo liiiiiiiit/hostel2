@@ -467,7 +467,7 @@ export const AdminPanelView: React.FC<Props> = ({ onNavigate,onLogout }) => {
         onLogout={onLogout}
         active={section==='records'?(Object.entries(moduleNav).find(([,m])=>m===registryModule)?.[0]??'records'):section}
         onChange={go}
-        actions={actions}
+        actions={section==='residency'?undefined:actions}
         disabled={busy}
       >
         {feedback && (
