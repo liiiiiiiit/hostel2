@@ -1,6 +1,17 @@
 export type ResidencyLanguage = 'fa' | 'en' | 'ru' | 'hy';
 export type ResidencyTranslation = Record<ResidencyLanguage, string>;
 
+export const residencyIntakeStatuses = ['noPermit', 'validPermit', 'expiredPermit', 'unsurePermit'] as const;
+export type ResidencyIntakeStatus = typeof residencyIntakeStatuses[number];
+export type ResidencyIntake = {
+  fullName?: string;
+  nationality?: string;
+  currentCountry?: string;
+  permitStatus?: ResidencyIntakeStatus;
+  deadline?: string;
+  contactPhone?: string;
+};
+
 export const residencyWorkflow = {
   draft: ['submitted', 'withdrawn'],
   submitted: ['review', 'withdrawn', 'cancelled'],

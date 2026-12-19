@@ -3,7 +3,7 @@ import {useLanguage} from '../../context/LanguageContext';
 import {residencyText,type ResidencyText} from '../../i18n/residency';
 import {residencyRoot,useResidencyData,residencyMutation} from '../../services/residency';
 import {residencyWorkflow} from '../../types/residency';
-import {ActionForm,Callout,displayTime,Field,key,Load,Pages,Reason,type CaseDetail,type Item,type Mode} from './ResidencyShared';
+import {ActionForm,Callout,displayTime,Field,IntakeSummary,key,languageNames,Load,Pages,Reason,type CaseDetail,type Item,type Mode} from './ResidencyShared';
 import {CaseDocuments,CaseAppointments,CaseFinance,CaseTasks,ExternalOutcome} from './ResidencyCaseActions';
 
 type Message={id:string;name:string;body:string;audience:'staff'|'applicant';created_at:string;mine:number;read_at:string|null};
@@ -89,6 +89,8 @@ function CaseWorkspace({mode,id,root,back,onEdit}:{mode:Mode;id:string;root:stri
         <h2>{t('overview')}</h2>
         <p>{t('assigned')} · {record.assigned?.name??'—'}</p>
         {record.owner&&<p>{record.owner.name} · <bdi>{record.owner.email}</bdi></p>}
+        {record.intake&&<IntakeSummary intake={record.intake} t={t}/>}
+        <p>{t('method')} · {t(key(record.consultation))} · {t('language')} · {languageNames[record.language]}</p>
         {record.circumstances&&<p className="whitespace-pre-wrap">{record.circumstances}</p>}
         {record.due_at&&<p>{t('due')} · <bdi>{record.due_at}</bdi></p>}
         {targets.length>0&&<details><summary>{t('workflow')}</summary>

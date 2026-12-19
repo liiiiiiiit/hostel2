@@ -39,6 +39,9 @@ const statements = [
     terms_version TEXT, submitted_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
     version INTEGER NOT NULL DEFAULT 1 CHECK(version>0), request_id TEXT NOT NULL,
     UNIQUE(owner_id,request_id), FOREIGN KEY(service_id,service_version) REFERENCES residency_service_revisions(service_id,version))`,
+  `CREATE TABLE IF NOT EXISTS residency_application_intake (
+    case_id TEXT PRIMARY KEY NOT NULL REFERENCES residency_cases(id) ON DELETE CASCADE,
+    payload TEXT NOT NULL CHECK(json_valid(payload)))`,
   `CREATE TABLE IF NOT EXISTS residency_case_requirements (
     id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES residency_cases(id), item_key TEXT NOT NULL,
     payload TEXT NOT NULL CHECK(json_valid(payload)), UNIQUE(case_id,item_key))`,

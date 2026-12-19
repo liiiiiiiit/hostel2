@@ -71,8 +71,17 @@ try{
   await page.goto(origin+'/en/residency/synthetic-residency-1');
   await page.getByRole('button',{name:'Request assistance'}).click();
   await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.getByLabel('Full name').fill('Synthetic Intake Browser');
+  await page.getByLabel('Nationality').fill('Synthetic nationality');
+  await page.getByLabel('Current country of residence').fill('Armenia');
+  await page.getByLabel('Armenian residence permit status').selectOption('unsurePermit');
+  await page.getByLabel('Relevant deadline (optional)').fill('2099-05-10');
   await page.getByLabel('Briefly describe your request').fill('Synthetic browser request');
+  await page.getByLabel('Consultation method').selectOption('phone');
+  await page.getByLabel('Phone number for a phone consultation').fill('+1 202 555 0100');
   await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await page.getByText('Synthetic Intake Browser',{exact:true}).waitFor();
+  await page.getByText('+1 202 555 0100',{exact:true}).waitFor();
   await page.getByRole('checkbox',{name:/I have read/}).check();
   await page.getByRole('button',{name:'Submit request'}).click();
   await page.getByText(/RES-\d{4}-[A-F0-9]+/).waitFor();

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { Database } from './database.js';
 import type { User } from '../src/types/index.js';
 import { revokeAuthorizationSessions } from './authorization.js';
-import { activeDate, admin, assign, audit, caseRow, checkVersion, createDraft, editDraft, flag, member, notify, now, one,
+import { activeDate, admin, assign, audit, caseRow, checkVersion, createDraft, editDraft, flag, member, notify, now, one, readIntake,
   principal, requireFlag, ResidencyError, residencyNotice, residencySettings, saveService, select, services, transition, write, type CaseMode } from './residency-storage.js';
 import { application, checklistItem, day, editApplication, identifier, language, note, page, serviceInput, settings, slug,
   status, timestamp, version } from './residency-validation.js';
@@ -180,6 +180,7 @@ export function mountResidency(app: express.Express, db: Database, session: Sess
       const assigned=record.specialist_id?await one(tx,`SELECT u.name FROM users u JOIN residency_specialists s ON s.user_id=u.id
         WHERE u.id=? AND u.is_active=1 AND s.active=1`,[record.specialist_id]):undefined;
       return {...columns,language:record.language,circumstances:record.circumstances,consultation:record.consultation,
+        intake:await readIntake(tx,String(record.id)),
         title:JSON.parse(String(service.payload)).title, owner,assigned, ...(mode==='admin'?{specialistId:record.specialist_id}:{}),
         canUpload:mode==='applicant'&&await flag(tx,'documents'),
         canSchedule:mode!=='applicant'&&await flag(tx,'scheduling'),

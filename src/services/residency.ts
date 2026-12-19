@@ -38,6 +38,6 @@ export function errorText(error:unknown,t:ResidencyText){
   const codes:Record<string,ResidencyWord>={verify:'verify',signin:'signIn',forbidden:'unavailable',unavailable:'unavailable',
     missing:'unavailable',stale:'stale',invalid:'invalid',slot:'slot',review:'reviewRequired',storage:'storage',scanner:'storage',
     fileType:'fileType',fileRejected:'fileRejected',quota:'fileLimit',transition:'conflict',conflict:'conflict',balance:'invalid',
-    reason:'reason',slugLocked:'conflict',slugTaken:'conflict'};
+    reason:'reason',intakeIncomplete:'intakeIncomplete',slugLocked:'conflict',slugTaken:'conflict'};
   return t(error instanceof ResidencyRequestError?(codes[error.code]??'error'):'error');
 }

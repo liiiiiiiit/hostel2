@@ -2,9 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {useLanguage} from '../context/LanguageContext';
 import {residencyText,type ResidencyText} from '../i18n/residency';
 import type {User} from '../types';
-import type {ResidencyLanguage,ResidencyService} from '../types/residency';
+import {residencyIntakeStatuses,type ResidencyIntake,type ResidencyLanguage,type ResidencyService} from '../types/residency';
 import {residencyMutation,useResidencyData} from '../services/residency';
-import {ActionForm,Callout,Field,LanguageSelect,Load,useSave,displayTime,yerevanTimestamp,type CaseDetail,type Navigate} from '../components/residency/ResidencyShared';
+import {ActionForm,Callout,Field,IntakeSummary,LanguageSelect,Load,useSave,displayTime,yerevanTimestamp,type CaseDetail,type Navigate} from '../components/residency/ResidencyShared';
 import {ResidencyCases,ResidencyNotifications,ResidencyOverview} from '../components/residency/ResidencyCases';
 import './residency.css';
 
@@ -84,6 +84,10 @@ function Reminders({t}:{t:ResidencyText}){
 function ApplicationForm({existing,initialSlug,user,lang,t,onNavigate,done}:{existing?:CaseDetail;initialSlug:string;user:User;lang:ResidencyLanguage;t:ResidencyText;onNavigate:Navigate;done:()=>void}){
   const [workflow,setWorkflow]=useState<'service'|'information'|'submit'>(existing?'information':'service');
   const [circumstances,setCircumstances]=useState(existing?.circumstances??'');
+  const [intake,setIntake]=useState<ResidencyIntake>(existing?.intake??{fullName:user.name});
+  const updateIntake=<K extends keyof ResidencyIntake,>(key:K,value:ResidencyIntake[K])=>{
+    setIntake(previous=>({...previous,[key]:value}));setChanged(true);
+  };
   const [language,setLanguage]=useState(existing?.language??lang),[method,setMethod]=useState(existing?.consultation??'online');
   const [serviceId,setServiceId]=useState(''),[notice,setNotice]=useState(false),[changed,setChanged]=useState(false);
   const [saved,setSaved]=useState<{id:string;version:number;reference:string}|undefined>(existing);
@@ -102,7 +106,9 @@ function ApplicationForm({existing,initialSlug,user,lang,t,onNavigate,done}:{exi
   const selected=serviceId||linked.data?.id||'';
   const selectedService=options.find(item=>item.id===selected);
   const save=async()=>{
-    const input={circumstances,language,consultation:method};
+    const input={circumstances,language,consultation:method,intake:{
+      ...intake,contactPhone:method==='phone'?intake.contactPhone?.trim()||undefined:undefined,
+    }};
     if(saved){
       if(!changed)return saved;
       await residencyMutation('/api/residency/cases/'+saved.id+'/draft',{...input,version:saved.version},'PUT');
@@ -113,7 +119,7 @@ function ApplicationForm({existing,initialSlug,user,lang,t,onNavigate,done}:{exi
     setSaved(next);setChanged(false);return next;
   };
   return <section className="residency-panel">
-    <h2 tabIndex={-1} ref={heading}>{t(submitted?'submitted':workflow==='service'?'requestedService':workflow==='information'?'information':'terms')}</h2>
+    <h2 tabIndex={-1} ref={heading}>{t(submitted?'submitted':workflow==='service'?'requestedService':workflow==='information'?'intakeHeading':'terms')}</h2>
     {submitted?<><Callout>{t('caseRef')} <bdi>{submitted}</bdi></Callout><button className="button-primary" onClick={done}>{t('applicant')}</button></>:
       <form className="residency-form" onSubmit={event=>{
         event.preventDefault();
@@ -133,14 +139,25 @@ function ApplicationForm({existing,initialSlug,user,lang,t,onNavigate,done}:{exi
             <option disabled value="">{t('choose')}</option>{options.map(item=><option key={item.id} value={item.id}>{item.title[lang]}</option>)}</select></Field>
         </>}
         {workflow==='information'&&<>
-          <p>{user.name} · <bdi>{user.email}</bdi></p><p>{t('privacyNotice')}</p>
-          <Field title={t('circumstances')}><textarea value={circumstances} maxLength={3000} onChange={e=>{setCircumstances(e.target.value);setChanged(true);}}/></Field>
+          <p><bdi>{user.email}</bdi></p><p>{t('privacyNotice')}</p><p>{t('intakePrivacy')}</p>
+          <Field title={t('fullName')}><input autoComplete="name" value={intake.fullName??''} maxLength={120} required onChange={e=>updateIntake('fullName',e.target.value)}/></Field>
+          <Field title={t('nationality')}><input value={intake.nationality??''} maxLength={120} required onChange={e=>updateIntake('nationality',e.target.value)}/></Field>
+          <Field title={t('currentCountry')}><input autoComplete="country-name" value={intake.currentCountry??''} maxLength={120} required onChange={e=>updateIntake('currentCountry',e.target.value)}/></Field>
+          <Field title={t('permitStatus')}><select required value={intake.permitStatus??''} onChange={e=>updateIntake('permitStatus',residencyIntakeStatuses.find(value=>value===e.target.value))}>
+            <option value="" disabled>{t('choose')}</option>
+            {residencyIntakeStatuses.map(value=><option key={value} value={value}>{t(value)}</option>)}
+          </select></Field>
+          <Field title={t('intakeDeadline')}><input type="date" value={intake.deadline??''} onChange={e=>updateIntake('deadline',e.target.value||undefined)}/></Field>
+          <Field title={t('circumstances')}><textarea value={circumstances} maxLength={3000} required onChange={e=>{setCircumstances(e.target.value);setChanged(true);}}/></Field>
           <Field title={t('method')}><select value={method} onChange={e=>{setMethod(e.target.value);setChanged(true);}}>
             {(['online','phone','in_person'] as const).map(value=><option value={value} key={value}>{t(value)}</option>)}</select></Field>
+          {method==='phone'&&<Field title={t('intakePhone')}><input type="tel" autoComplete="tel" dir="ltr" value={intake.contactPhone??''} maxLength={32} required onChange={e=>updateIntake('contactPhone',e.target.value)}/></Field>}
           <Field title={t('language')}><LanguageSelect value={language} onChange={value=>{setLanguage(value);setChanged(true);}}/></Field>
         </>}
         {workflow==='submit'&&<>
-          <p>{existing?.title[lang]??selectedService?.title[lang]} · {user.name}</p>
+          <p>{existing?.title[lang]??selectedService?.title[lang]} · <bdi>{user.email}</bdi></p>
+          <IntakeSummary intake={{...intake,contactPhone:method==='phone'?intake.contactPhone:undefined}} t={t}/>
+          <p className="whitespace-pre-wrap break-words">{circumstances}</p>
           {selectedService?.terms[lang]&&<p>{selectedService.terms[lang]}</p>}<p>{t('privacyNotice')}</p>
           <div className="residency-actions">
             <a href={'/'+lang+'/rules'} target="_blank" rel="noreferrer">{t('terms')}</a>

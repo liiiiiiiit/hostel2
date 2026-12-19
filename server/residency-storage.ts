@@ -2,7 +2,7 @@ import { applicationEnvironment } from './environment.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { InValue, Row, Transaction } from '@libsql/client';
 import type { User } from '../src/types/index.js';
-import { residencyFlagDefaults, residencyWorkflow, type ResidencyFlags, type ResidencyService, type ResidencyStatus } from '../src/types/residency.js';
+import { residencyFlagDefaults, residencyWorkflow, type ResidencyIntake, type ResidencyFlags, type ResidencyService, type ResidencyStatus } from '../src/types/residency.js';
 import { can } from '../src/utils/authorization.js';
 import type { application, editApplication, serviceInput } from './residency-validation.js';
 import type { z } from 'zod';
@@ -118,6 +118,14 @@ export async function saveService(tx: Transaction, user: User, input: z.infer<ty
   await audit(tx,user.id,'service_'+status,serviceId);
   return {id:serviceId,version:revision};
 }
+export async function readIntake(tx: Transaction, caseId: string) {
+  const row = await one(tx,'SELECT payload FROM residency_application_intake WHERE case_id=?',[caseId]);
+  return row ? JSON.parse(String(row.payload)) as ResidencyIntake : undefined;
+}
+async function saveIntake(tx: Transaction, caseId: string, intake: ResidencyIntake) {
+  await write(tx,`INSERT INTO residency_application_intake(case_id,payload) VALUES(?,?)
+    ON CONFLICT(case_id) DO UPDATE SET payload=excluded.payload`,[caseId,JSON.stringify(intake)]);
+}
 export async function createDraft(tx: Transaction, user: User, input: z.infer<typeof application>) {
   const existing = await one(tx,'SELECT id,reference,status,version,service_id FROM residency_cases WHERE owner_id=? AND request_id=?',[user.id,input.requestId]);
   if (existing) {
@@ -130,6 +138,7 @@ export async function createDraft(tx: Transaction, user: User, input: z.infer<ty
   await write(tx,`INSERT INTO residency_cases(id,reference,owner_id,service_id,service_version,status,circumstances,
     language,consultation,created_at,updated_at,request_id) VALUES(?,?,?,?,?,'draft',?,?,?,?,?,?)`,
     [id,reference,user.id,input.serviceId,service.version,input.circumstances,input.language,input.consultation,time,time,input.requestId]);
+  if(input.intake) await saveIntake(tx,id,input.intake);
   for (const item of serviceRecord(service).checklist)
     await write(tx,'INSERT INTO residency_case_requirements VALUES(?,?,?,?)',[randomUUID(),id,item.key,JSON.stringify(item)]);
   return {id,reference,status:'draft',version:1};
@@ -139,6 +148,7 @@ export async function editDraft(tx: Transaction, record: Row, input: z.infer<typ
   if (record.status !== 'draft') throw new ResidencyError(409,'conflict');
   await write(tx,'UPDATE residency_cases SET circumstances=?,language=?,consultation=?,updated_at=?,version=version+1 WHERE id=?',
     [input.circumstances,input.language,input.consultation,now(),record.id]);
+  if(input.intake) await saveIntake(tx,String(record.id),input.intake);
 }
 export const residencyNotice = 'residency-2026-12-18-v1';
 export async function transition(tx: Transaction, record: Row, user: User, mode: CaseMode, target: ResidencyStatus, version: number, reason: string) {
@@ -152,6 +162,10 @@ export async function transition(tx: Transaction, record: Row, user: User, mode:
   if (['withdrawn','cancelled','archived','hold'].includes(target) && !reason) throw new ResidencyError(400,'reason');
   const time=now();
   if(target==='submitted') {
+    const intake=await readIntake(tx,String(record.id));
+    if(!intake?.fullName||!intake.nationality||!intake.currentCountry||!intake.permitStatus
+      ||!String(record.circumstances).trim()||(record.consultation==='phone'&&!intake.contactPhone))
+      throw new ResidencyError(400,'intakeIncomplete');
     if(!await one(tx,"SELECT 1 FROM residency_services WHERE id=? AND status='published'",[record.service_id]))
       throw new ResidencyError(409,'unavailable');
     await write(tx,'UPDATE residency_cases SET submitted_at=?,terms_version=? WHERE id=?',[time,residencyNotice,record.id]);

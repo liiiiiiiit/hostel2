@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { residencyFlagDefaults, residencyWorkflow } from '../src/types/residency.js';
+import { residencyFlagDefaults, residencyIntakeStatuses, residencyWorkflow } from '../src/types/residency.js';
 
 export const language = z.enum(['fa','en','ru','hy']);
 export const method = z.enum(['online','phone','in_person']);
@@ -36,9 +36,19 @@ export const serviceInput = z.strictObject({
   sources: z.array(source).max(12), checklist: z.array(checklistItem).max(25),
 }).refine(s => new Set(s.checklist.map(i => i.key)).size === s.checklist.length)
   .refine(s => s.priceMode === 'quote' ? s.fee === null : s.priceMode === 'free' ? s.fee === 0 : s.fee !== null);
+const intakeText = z.string().trim().max(120).optional();
+const intake = z.strictObject({
+  fullName: intakeText,
+  nationality: intakeText,
+  currentCountry: intakeText,
+  permitStatus: z.enum(residencyIntakeStatuses).optional(),
+  deadline: day.optional(),
+  contactPhone: z.string().trim().max(32).regex(/^\+?[0-9 ()-]+$/)
+    .refine(value => {const digits=value.replace(/[^0-9]/g,'').length; return digits>=6 && digits<=15;}).optional(),
+});
 export const application = z.strictObject({
   serviceId: z.uuid(), requestId: z.uuid(), language, consultation: method,
-  circumstances: z.string().trim().max(3000),
+  circumstances: z.string().trim().max(3000), intake: intake.optional(),
 });
 export const editApplication = application.omit({serviceId:true,requestId:true}).extend({version});
 export const status = z.enum(Object.keys(residencyWorkflow) as [keyof typeof residencyWorkflow, ...(keyof typeof residencyWorkflow)[]]);

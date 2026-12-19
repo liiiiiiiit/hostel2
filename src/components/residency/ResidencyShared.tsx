@@ -1,6 +1,6 @@
 import {useRef,useState,type FormEvent,type ReactNode} from 'react';
 import type {ResidencyText,ResidencyWord} from '../../i18n/residency';
-import type {ResidencyLanguage,ResidencyRequirement,ResidencyService,ResidencyStatus} from '../../types/residency';
+import type {ResidencyIntake,ResidencyLanguage,ResidencyRequirement,ResidencyService,ResidencyStatus} from '../../types/residency';
 import {errorText,residencyMutation} from '../../services/residency';
 
 export type Mode='applicant'|'specialist'|'admin';
@@ -13,7 +13,7 @@ export type QuoteItem={category:string;description:string;amount:number};
 export type Quote={id:string;status:string;items:QuoteItem[];amount:number;government_estimate:number;valid_until:string};
 export type Payment={id:string;quote_id:string;kind:string;amount:number;reference:string;created_at:string};
 export type CaseDetail=Item & {
-  title:ResidencyService['title'];language:ResidencyLanguage;consultation:string;circumstances:string;
+  title:ResidencyService['title'];language:ResidencyLanguage;consultation:string;circumstances:string;intake?:ResidencyIntake;
   owner?:{name:string;email:string};assigned?:{name:string};specialistId?:string|null;canUpload:boolean;canSchedule:boolean;canFinance:boolean;
   history:{target:string;created_at:string}[];requirements:(ResidencyRequirement & {id:string})[];documents:DocumentInfo[];
   appointments:Appointment[];quotations:Quote[];payments:Payment[];tasks?:{id:string;body:string;due_at:string;completed_at:string|null}[];
@@ -34,6 +34,20 @@ export function Load({loading,error,t,retry}:{loading:boolean;error:unknown;t:Re
 }
 export function Field({title,children}:{title:string;children:ReactNode}){
   return <label className="residency-field"><span>{title}</span>{children}</label>;
+}
+export function IntakeSummary({intake,t}:{intake:ResidencyIntake;t:ResidencyText}){
+  const fields=[
+    ['fullName',intake.fullName],['nationality',intake.nationality],['currentCountry',intake.currentCountry],
+    ['permitStatus',intake.permitStatus&&t(intake.permitStatus)],['intakeDeadline',intake.deadline],['intakePhone',intake.contactPhone],
+  ] as const;
+  const filled=fields.filter(([,value])=>value);
+  if(!filled.length)return null;
+  return <div className="space-y-2">
+    <h3>{t('intakeHeading')}</h3>
+    <dl>{filled.map(([label,value])=><div key={label} className="mb-2">
+      <dt className="font-semibold">{t(label)}</dt><dd className="break-words"><bdi>{value}</bdi></dd>
+    </div>)}</dl>
+  </div>;
 }
 export function LanguageSelect({value,onChange}:{value:ResidencyLanguage;onChange:(value:ResidencyLanguage)=>void}){
   return <select value={value} onChange={e=>onChange(e.target.value as ResidencyLanguage)}>{langs.map(lang=><option key={lang} value={lang}>{languageNames[lang]}</option>)}</select>;
