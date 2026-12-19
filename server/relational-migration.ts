@@ -1,3 +1,4 @@
+import { removeEmptyResidencySchema } from './residency-schema.js';
 import type { Client } from '@libsql/client';
 import type { AppStoreState } from './domain.js';
 import { readProperties, readOperationalRecords, writeProperties, writeOperationalRecords, operationalCollections } from './migrations.js';
@@ -61,6 +62,7 @@ export async function rollbackRelational(client: Client) {
             throw new Error('Schema v3 is not installed.');
         // Dropping users would ON DELETE CASCADE the newer provider profiles.
         // A v2 release cannot represent those roles; refuse before changing anything.
+        await removeEmptyResidencySchema(tx);
         const hasProviders = (await tx.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='provider_accounts'")).rows.length;
         if (hasProviders && (await tx.execute('SELECT 1 FROM provider_accounts LIMIT 1')).rows.length)
             throw new Error('Cannot roll back to v2 while provider accounts exist. Keep the current schema and roll back only compatible application code.');

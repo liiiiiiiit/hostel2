@@ -21,8 +21,8 @@ let output = '', browser;
 server.stdout.on('data', data => { output += data; });
 server.stderr.on('data', data => { output += data; });
 const errors = [];
-const expected = ['hostels', 'apartments', 'tours', 'jobs', 'guide', 'translator'];
-const views = ['hostels', 'rentals', 'tours', 'jobs', 'guides', 'translator'];
+const expected = ['hostels', 'apartments', 'tours', 'jobs', 'guide', 'translator', 'residency'];
+const views = ['hostels', 'rentals', 'tours', 'jobs', 'guides', 'translator', 'residency'];
 async function waitFor(condition, message) {
   for (let count = 0; count < 150; count++) {
     if (await condition()) return;
@@ -49,13 +49,23 @@ try {
     await page.locator('#site-preloader').waitFor({ state: 'detached' });
     const hero = page.locator('.hero-carousel');
     await hero.waitFor();
+    const shortcuts = page.locator('section[aria-labelledby="home-shortcuts-title"]');
+    const residency = page.locator('section[aria-labelledby="home-residency-title"]');
+    assert(await shortcuts.getByRole('button').last().isVisible());
+    assert(await residency.getByRole('button').isVisible());
+    const target = await page.goto(`${origin}/${language}/residency`);
+    assert.equal(target.status(), 200);
+    await page.locator('.residency-disclaimer').waitFor();
+    assert.equal(await page.locator('.residency-hero .button-primary').count(), 0);
+    await page.goto(`${origin}/${language}/`);
+    await hero.waitFor();
     assert.equal(await hero.locator('.hero-story-toolbar button').count(), 0);
     assert((await hero.locator('.hero-carousel-controls .hero-playback').innerText()).trim());
     // Category navigation and real CTA destinations, including enlarged text.
     for (const width of [320, 390, 820, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
-      for (let index = 0; index < 6; index++) {
+      for (let index = 0; index < expected.length; index++) {
         await page.locator('.hero-category').nth(index).click();
         assert.equal(await hero.getAttribute('data-slide'), expected[index]);
         assert.match(await page.locator('.hero-slide-actions a').getAttribute('href'), new RegExp(`/${views[index]}$`));
@@ -63,7 +73,7 @@ try {
         await page.waitForFunction((expectedPath) => {
           const image = document.querySelector('.hero-slide-photo img');
           return image?.getAttribute('src') === expectedPath && image.complete && image.naturalWidth > 0;
-        }, `/images/hero/${expected[index]}.webp`);
+        }, `/images/hero/${expected[index] === 'residency' ? 'guide' : expected[index]}.webp`);
         const fits = await hero.evaluate(element => {
           const slide = element.querySelector('.hero-slide').getBoundingClientRect();
           const copy = element.querySelector('.hero-slide-copy').getBoundingClientRect();
@@ -79,7 +89,7 @@ try {
         assert(fits, `${language}/${width}/${index}: text or controls clipped`);
       }
       await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-      console.log(`PASS ${language} ${width}px: all six slides at 125% text`);
+      console.log(`PASS ${language} ${width}px: all ${expected.length} slides at 125% text`);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.mouse.move(0, 0);
@@ -136,14 +146,14 @@ try {
       await page.screenshot({ path: path.join(process.env.HERO_SCREENSHOTS, `hero-${language}-desktop.png`), fullPage: false });
     }
     // Follow every CTA through the app router and return to the hero.
-    for (let index = 0; index < 6; index++) {
+    for (let index = 0; index < expected.length; index++) {
       await page.locator('.hero-category').nth(index).click();
       await page.locator('.hero-slide-actions a').click();
       await waitFor(() => page.url().endsWith(`/${views[index]}`), `CTA ${views[index]} did not navigate`);
       await page.goto(`${origin}/${language}/`);
       await hero.waitFor();
     }
-    console.log(`PASS ${language}: keyboard, swipe, hover, progress clock, reduced motion and six CTA routes`);
+    console.log(`PASS ${language}: keyboard, swipe, hover, progress clock, reduced motion and ${expected.length} CTA routes`);
     await browser.close(); browser = null;
   }
   assert.deepEqual(errors, []);

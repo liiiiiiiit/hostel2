@@ -67,6 +67,7 @@ if(process.argv[2]==='verify'){
       decryptSnapshot(await readFile(file), key),
       directory,
       storage,
+      process.env.RESTORE_RESIDENCY_PRIVATE_DIR,
     );
     console.log(
       "Restored into the separate target. Verify it before changing production configuration.",

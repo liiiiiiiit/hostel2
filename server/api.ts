@@ -1,3 +1,4 @@
+import { mountResidency } from './residency-routes.js';
 import {releaseHeaders} from './release-http.js';
 import {marketingInput,saveMarketingCampaign,adminCampaigns,adminCampaignQuery,publicCampaigns,publicCampaignQuery,couponContext,enforceCampaignCoupon,campaignQuoteBase,enforceCampaignAmendment} from './marketing.js';
 import {administrationClientState} from './repository.js';
@@ -134,6 +135,7 @@ export function createApi(database: Database) {
   mountRentalOwnerMedia(app,database,session);
   mountJobSeekerRoutes(app,database,session);
   mountCentralAdmin(app,database,session);
+  mountResidency(app,database,session);
   app.get('/api/marketing',async(req,res,next)=>{try{const q=publicCampaignQuery.parse(req.query);res.set('Cache-Control','no-store').json(await database.sqlTransaction(tx=>publicCampaigns(tx,q),'read'));}catch(e){next(e);}});
   app.get('/api/admin/marketing',async(req,res,next)=>{try{const q=adminCampaignQuery.parse(req.query);res.set('Cache-Control','no-store').json(await database.sqlTransaction(async tx=>adminCampaigns(tx,await session(req,tx),q),'read'));}catch(e){next(e);}});
   mountServiceProviderRoutes(app,database,session);

@@ -29,6 +29,7 @@ export function registrySQL(module:AdminModule,language:AdminQuery['language']){
  case 'tourBookings':return 'SELECT reference AS id,title,status,created_at AS updatedAt,0 AS version FROM tour_bookings';
  case 'serviceProviders':return 'SELECT user_id AS id,business_name AS title,status,updated_at AS updatedAt,version FROM service_provider_accounts';
  case 'services':return moderated('service_listings','service',tr('s.title_json'),'s.updated_at',"CASE WHEN s.is_active=1 THEN 'published' ELSE 'draft' END");
+ case 'residencyServices':return `SELECT s.id,COALESCE(json_extract(r.payload,'$.title.${language}'),s.slug) AS title,s.status,s.updated_at AS updatedAt,s.version FROM residency_services s JOIN residency_service_revisions r ON r.service_id=s.id AND r.version=s.version`;
  case 'serviceRequests':return `SELECT reference AS id,${tr('title_json')} AS title,status,created_at AS updatedAt,0 AS version FROM service_requests`;
  case 'categories':return `SELECT id,${tr('name_json')} AS title,CASE WHEN is_active=1 THEN 'active' ELSE 'inactive' END AS status,'' AS updatedAt,version FROM service_categories`;
  case 'articles':return moderated('articles','article','s.title','s.updated_at','s.status');

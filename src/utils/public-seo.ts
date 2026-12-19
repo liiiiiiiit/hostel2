@@ -1,3 +1,5 @@
+import { residencyText } from '../i18n/residency.js';
+import type { ResidencyService } from '../types/residency.js';
 import { servicesText } from '../i18n/services.js';
 import { toursText } from '../i18n/tours.js';
 import { jobsText } from '../i18n/jobs.js';
@@ -25,7 +27,8 @@ export function canonicalPublicPath(pathname:string,defaultLanguage:AppLanguage=
  const normalized=pathname.replace(/\/+$/,'')||'/'+defaultLanguage;
  return /^\/(fa|en|ru|hy)$/.test(normalized)?normalized+'/':normalized;
 }
-export function publicPage(state: ClientState, rawPath: string, base: string, staging = false) {
+export type SeoState = ClientState & {residencyCatalog?: ResidencyService[]};
+export function publicPage(state: SeoState, rawPath: string, base: string, staging = false) {
   const url = new URL(rawPath, "https://local.invalid");
   let parts: string[];
   try {
@@ -81,6 +84,20 @@ export function publicPage(state: ClientState, rawPath: string, base: string, st
     status = 404;
   else if (parts.length === 1)
     content = `<h1>${escape(intro[lang])}</h1>${list()}`;
+  else if(section==='residency'){
+    const copy=residencyText(lang);
+    const catalog=state.residencyCatalog;
+    const item=parts.length===3?catalog?.find(s=>s.slug===parts[2]&&s.status==='published'):undefined;
+    if(parts.length===3&&!item) status=404;
+    else {
+      title=(item?.title[lang]??copy('title'))+' · YEREVANHUB';
+      description=item?.description[lang]??copy('overviewIntro');
+      image=item?.cover??'';
+      content=`<h1>${escape(item?.title[lang]??copy('title'))}</h1><p>${escape(description)}</p><p>${escape(copy('disclaimer'))}</p>`;
+      if(!item&&!catalog) content+=`<p>${escape(copy('catalogUnavailable'))}</p>`;
+      if(!item&&catalog) content+=catalog.filter(s=>s.status==='published').map(s=>`<article><h2><a href="/${lang}/residency/${encodeURIComponent(s.slug)}">${escape(s.title[lang])}</a></h2><p>${escape(s.description[lang])}</p></article>`).join('');
+    }
+  }
   else if(parts.length===2&&section==='services'){
     title=servicesText[lang].title+' · YEREVANHUB';description=servicesText[lang].intro;
     content=`<h1>${escape(servicesText[lang].title)}</h1>`+(state.services??[]).filter(s=>s.isActive).map(s=>`<article><h2><a href="/${lang}/services/${encodeURIComponent(s.slug)}">${escape(s.title[lang])}</a></h2><p>${escape(s.shortDescription[lang])}</p></article>`).join('');
@@ -190,7 +207,7 @@ export function publicPage(state: ClientState, rawPath: string, base: string, st
 }
 export function renderPublicHtml(
   template: string,
-  state: ClientState,
+  state: SeoState,
   rawPath: string,
   base: string,
   staging = false,
@@ -220,7 +237,7 @@ export function renderPublicHtml(
       ),
   };
 }
-export function sitemap(state: ClientState, base: string) {
+export function sitemap(state: SeoState, base: string) {
   const paths = languages
     .flatMap((lang) => [
       `/${lang}/`,
@@ -230,6 +247,8 @@ export function sitemap(state: ClientState, base: string) {
       `/${lang}/jobs`,
       `/${lang}/tours`,
       `/${lang}/services`,
+      `/${lang}/residency`,
+      ...(state.residencyCatalog??[]).filter(s=>s.status==='published').map(s=>`/${lang}/residency/${encodeURIComponent(s.slug)}`),
       ...(state.services??[]).filter(s=>s.isActive).map(s=>`/${lang}/services/${encodeURIComponent(s.slug)}`),
       ...state.hostels
         .filter((h) => h.isPublished && !h.sampleContent && !h.publicPreview)

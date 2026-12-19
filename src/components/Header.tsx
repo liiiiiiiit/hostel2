@@ -1,3 +1,4 @@
+import { residencyText } from '../i18n/residency';
 import {serviceProviderText} from '../i18n/serviceProvider';
 import {rentalOwnerText} from '../i18n/rentalOwner';
 import {seekerText} from '../i18n/jobSeeker';
@@ -18,6 +19,7 @@ import {
   House,
   BookOpen,
   Languages,
+  IdCard,
 } from "lucide-react";
 import type { AppLanguage, User } from "../types";
 import { LanguageSelector } from "./LanguageSelector";
@@ -35,6 +37,7 @@ interface Props {
   currentUser: User | null;
   onOpenAuth: () => void;
   onLogout: () => void;
+  residencyEnabled?: boolean;
 }
 
 export const Header: React.FC<Props> = ({
@@ -45,6 +48,7 @@ export const Header: React.FC<Props> = ({
   currentUser,
   onOpenAuth,
   onLogout,
+  residencyEnabled = false,
 }) => {
   const text = publicSiteText(currentLang);
   const { saved, compared } = useSavedPlaces();
@@ -59,6 +63,7 @@ export const Header: React.FC<Props> = ({
     ["tours", toursText[currentLang].nav],
     ["jobs", jobsText[currentLang].jobs],
     ["services", servicesText[currentLang].nav],
+    ["residency", residencyText(currentLang)("nav")],
     ["guide", text.guide],
     ["translator", text.translator],
   ];
@@ -68,11 +73,12 @@ export const Header: React.FC<Props> = ({
     tours: Compass,
     jobs: BriefcaseBusiness,
     services: Store,
+    residency: IdCard,
     guide: BookOpen,
     translator: Languages,
   };
   const isActive = (view: string) =>
-    activeView === view ||
+    activeView === view || (view === "residency" && activeView === "residency-detail") ||
     (view === "hostels" && activeView === "hostel-detail") ||
     (view === "rentals" && activeView === "rental-detail") ||
     (view === "guide" && activeView === "article-detail") || (view === "services" && activeView === "service-detail");
@@ -231,6 +237,7 @@ export const Header: React.FC<Props> = ({
                     {accountLabel}
                   </button>
                   {workspaceLinks}
+                  {residencyEnabled&&<button type="button" className="button-secondary" onClick={()=>navigate("residency-applicant")}>{residencyText(currentLang)("applicant")}</button>}
                   <button
                     type="button"
                     onClick={() => {
@@ -347,6 +354,7 @@ export const Header: React.FC<Props> = ({
                     {accountLabel}
                   </button>
                   {workspaceLinks}
+                  {residencyEnabled&&<button type="button" className="button-secondary" onClick={()=>navigate("residency-applicant")}>{residencyText(currentLang)("applicant")}</button>}
                   <button
                     type="button"
                     onClick={() => {

@@ -6,7 +6,9 @@ try { await database.waitUntilReady(); }
 catch (error) { await database.close().catch(() => {}); throw error; }
 const run = async () => {
   try {
-    console.log(JSON.stringify(await scheduledWork(database)));
+    const result=await scheduledWork(database);
+    console.log(JSON.stringify(result));
+    if(result.residencyMaintenanceFailed)process.exitCode=1;
   } catch {
     console.error(
       "Worker failed; inspect configuration. No delivery is assumed.",

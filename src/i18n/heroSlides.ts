@@ -1,10 +1,11 @@
 import type { AppLanguage } from '../types';
+import { residencyText } from './residency';
 
 export const HERO_DURATION_MS = 5000;
 export type HeroCopy = { chip: string; badge: string; headline: string; subtitle: string; cta: string };
 export type HeroSlide = {
   id: string;
-  view: 'hostels' | 'rentals' | 'tours' | 'jobs' | 'guide' | 'translator';
+  view: 'hostels' | 'rentals' | 'tours' | 'jobs' | 'guide' | 'translator' | 'residency';
   image: string;
   imagePosition?: string;
   /** Source and credit distinguish location photography from illustrative interiors. */
@@ -13,6 +14,14 @@ export type HeroSlide = {
   copy: Record<AppLanguage, HeroCopy>;
 };
 const photo = (name: string) => `/images/hero/${name}.webp`;
+
+function residencyHeroCopy(lang: AppLanguage): HeroCopy {
+  const text = residencyText(lang);
+  return {
+    chip: text('nav'), badge: text('nav'), headline: text('title'),
+    subtitle: text('overviewIntro'), cta: text('explore'),
+  };
+}
 
 export const heroSlides: readonly HeroSlide[] = [
   {
@@ -74,6 +83,15 @@ export const heroSlides: readonly HeroSlide[] = [
       ru: { chip: 'Переводчик', badge: 'Помощник на 4 языках', headline: 'Общайтесь свободно в любом уголке Еревана.', subtitle: 'Мгновенный приватный переводчик и проверенные фразы на персидском, английском, русском и армянском.', cta: 'Открыть переводчик' },
       hy: { chip: 'Թարգմանիչ', badge: 'Չորս լեզվով ուղեկից', headline: 'Ազատ խոսեք Երևանի ցանկացած անկյունում։', subtitle: 'Արագ մասնավոր թարգմանիչ և ստուգված ճամփորդական արտահայտություններ՝ պարսկերեն, անգլերեն, ռուսերեն և հայերեն։', cta: 'Փորձել թարգմանիչը' },
     },
+  },
+  {
+    id: 'residency',
+    view: 'residency',
+    image: photo('guide'),
+    imagePosition: 'center 40%',
+    photoCredit: 'Rafael Ishkhanyan · Cascade, Yerevan',
+    photoSource: 'https://unsplash.com/photos/9wrmrLH4A_8',
+    copy: { fa: residencyHeroCopy('fa'), en: residencyHeroCopy('en'), ru: residencyHeroCopy('ru'), hy: residencyHeroCopy('hy') },
   },
 ];
 

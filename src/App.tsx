@@ -1,3 +1,5 @@
+import { useResidencyData } from './services/residency';
+import type { ResidencyService } from './types/residency';
 import {seekerText} from './i18n/jobSeeker';
 import {can} from './utils/authorization';
 import { servicesText } from './i18n/services';
@@ -25,6 +27,8 @@ import { stagingShowcase } from './utils/staging-mode';
 const RecommendationsView=lazy(()=>import('./views/RecommendationsView').then(m=>({default:m.RecommendationsView})));
 const AccountActionView=lazy(()=>import('./components/AccountSettings').then(m=>({default:m.AccountActionView})));
 const AuthModal=lazy(()=>import('./views/AuthModal').then(m=>({default:m.AuthModal})));
+const ResidencyView=lazy(()=>import('./views/ResidencyView').then(m=>({default:m.ResidencyView})));
+const ResidencyAccountView=lazy(()=>import('./views/ResidencyAccountView').then(m=>({default:m.ResidencyAccountView})));
 const ServicesView=lazy(()=>import('./views/ServicesView').then(m=>({default:m.ServicesView})));
 const ServiceDetailView=lazy(()=>import('./views/ServiceDetailView').then(m=>({default:m.ServiceDetailView})));
 const HostelsView = lazy(() => import('./views/HostelsView').then(module => ({ default: module.HostelsView })));
@@ -60,6 +64,10 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
   const [viewParams, setViewParams] = useState<any>(() => parseBrowserRoute(window.location.pathname+window.location.search,window.location.hash).params);
   const [trackingLoading, setTrackingLoading] = useState(() => ['booking-track', 'rental-track'].includes(parseBrowserRoute(window.location.pathname + window.location.search, window.location.hash).view));
   const [trackingError, setTrackingError] = useState('');
+  const residencyPublic = useResidencyData<{publicPages:boolean}>(startupStatus==='ready'&&!storeState.previewMode?'/api/residency/availability':null);
+  const residencyEnabled = residencyPublic.data?.publicPages === true;
+  const residencyCatalogEnabled = storeState.previewMode || residencyPublic.error ? false : residencyPublic.data?.publicPages;
+  const [residencyCatalog,setResidencyCatalog]=useState<ResidencyService[]>();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const campaignListing=activeView==='hostel-detail'?(storeState.hostels.find(h=>h.id===viewParams.id||h.slug===viewParams.id)?.id??''):activeView==='rental-detail'?String(viewParams.id??''):activeView==='service-detail'||activeView==='article-detail'?String(viewParams.slug??''):activeView==='tours'?String(viewParams.tourId??''):activeView==='jobs'?String(viewParams.jobId??''):'';
   const campaigns=usePublicCampaigns(activeView,campaignListing,currentLang,startupStatus==='ready'&&!storeState.previewMode);
@@ -124,7 +132,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
 
   useEffect(()=>{
     const isPrivate=!!window.location.hash||['admin','manager','account','account-action','booking-track','rental-track','saved','not-found'].includes(activeView);
-    const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage(storeState,pagePath+window.location.search,window.location.origin,staging);
+    const pagePath=canonicalPublicPath(window.location.pathname,currentLang);const page=publicPage({...storeState,residencyCatalog:residencyEnabled?residencyCatalog:undefined},pagePath+window.location.search,window.location.origin,staging);
     document.title=isPrivate?'YEREVANHUB':page.title;
     const meta=(name:string,value:string,property=false)=>{const selector=property?`meta[property="${name}"]`:`meta[name="${name}"]`;let element=document.head.querySelector(selector);if(!element){element=document.createElement('meta');element.setAttribute(property?'property':'name',name);document.head.appendChild(element);}element.setAttribute('content',value);};
     meta('robots',staging||isPrivate?'noindex,nofollow':page.status===404||page.noindex?'noindex,nofollow':'index,follow');meta('description',isPrivate?'':page.description??'');meta('og:title',isPrivate?'YEREVANHUB':page.title,true);meta('og:description',isPrivate?'':page.description??'',true);if(!isPrivate&&page.image)meta('og:image',new URL(page.image,window.location.origin).href,true);else document.head.querySelector('meta[property="og:image"]')?.remove();
@@ -136,7 +144,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     for(const node of document.head.querySelectorAll('link[hreflang]'))node.remove();
     if(!isPrivate&&!staging&&!page.noindex&&page.status===200)for(const lang of ['fa','en','ru','hy']){if(activeView==='article-detail'){const original=storeState.articles.find(a=>a.slug===viewParams.slug||a.id===viewParams.slug);if(!original||!articleInLanguage(original,lang as AppLanguage))continue;}const link=document.createElement('link');link.rel='alternate';link.hreflang=lang;link.href=window.location.origin+pagePath.replace(/^\/(fa|en|ru|hy)/,'/'+lang);document.head.appendChild(link);}
     const fallback=document.head.querySelector('link[hreflang="fa"]');if(fallback){const node=document.createElement('link');node.rel='alternate';node.hreflang='x-default';node.href=(fallback as HTMLLinkElement).href;document.head.appendChild(node);}
-  },[activeView,currentLang,storeState,viewParams,staging]);
+  },[activeView,currentLang,storeState,viewParams,staging,residencyEnabled,residencyCatalog]);
   const currentUser = storeState.currentUser;
 
   const unavailable = () => (
@@ -172,6 +180,14 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
     if (trackingLoading) return <ContentLoading lang={currentLang} />;
     if (trackingError) return <div role="alert" className="p-8 text-center space-y-4"><p>{trackingError}</p><button type="button" className="button-secondary mx-auto" onClick={() => window.dispatchEvent(new PopStateEvent('popstate'))}>{loadingText(currentLang).retry}</button></div>;
     switch (activeView) {
+      case 'residency':
+      case 'residency-detail':
+        return <ResidencyView key={String(viewParams.slug??'catalog')} slug={viewParams.slug} catalogEnabled={residencyCatalogEnabled} onNavigate={handleNavigate} onCatalog={setResidencyCatalog}/>;
+      case 'residency-applicant':
+      case 'residency-specialist':
+        return <ResidencyAccountView key={activeView+':'+(currentUser?.id??'guest')+':'+(viewParams.serviceSlug??'')} user={currentUser}
+          mode={activeView==='residency-specialist'?'specialist':'applicant'} initialSlug={String(viewParams.serviceSlug??'')}
+          onNavigate={handleNavigate} onSignIn={()=>setShowAuthModal(true)}/>;
       case 'services':return <ServicesView key={JSON.stringify(viewParams)} onNavigate={handleNavigate} initial={viewParams}/>;
       case 'service-detail':return <ServiceDetailView key={String(viewParams.slug)} slug={String(viewParams.slug)} onNavigate={handleNavigate}/>;
       case 'tours': return <ToursView key="public-tours" mode="public" tourId={String(viewParams.tourId??'')} />;
@@ -292,6 +308,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
           <ArticleDetailView
             currentLang={currentLang}
             article={article}
+            residencyEnabled={residencyEnabled}
             relatedArticles={related}
             onNavigate={handleNavigate}
           />
@@ -343,6 +360,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
         activeView={activeView}
         onNavigate={handleNavigate}
         currentUser={currentUser}
+        residencyEnabled={residencyEnabled}
         onOpenAuth={() => setShowAuthModal(true)}
         onLogout={handleLogout}
       />
@@ -370,6 +388,7 @@ export default function App({ startupStatus = 'ready', onStartupRetry }: { start
           currentLang={currentLang}
           onClose={() => setShowAuthModal(false)}
           onSuccess={user => {
+            if(activeView==='residency-applicant'||activeView==='residency-specialist'){setShowAuthModal(false);return;}
             if (user.role === 'job_provider') { handleNavigate('employer'); return; }
             if (user.role === 'tour_provider') { handleNavigate('tour-organizer'); return; }
             if (user.role === 'admin') handleNavigate('admin');
